@@ -73,7 +73,7 @@ if (USE_HEAD) {
   ROOT = tmp;
   process.on("exit", () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} });
 }
-const DIRS = ["src", "test", "bin", "scripts", "docs"];
+const DIRS = ["src", "test", "bin", "scripts", "docs", "dtt"];
 const EXTS = new Set([".ts", ".mts", ".mjs", ".js", ".json", ".md", ".txt"]);
 
 // 被签面 = 「进 git 的、会影响行为或含义的」文件，减去下面点名排除的四个。
