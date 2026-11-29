@@ -54,6 +54,14 @@ test("语言守护显式开启仍判红，显式关闭放行", () => {
   }
 });
 
+test("旧式 lang 字符串配置是显式设置，继续按开启处理", async () => {
+  const { default: lang } = await import("../src/features/lang.ts");
+  for (const [raw, dir] of [["zh", "zh"], ["en", "en"]] as const) {
+    assert.deepEqual(lang.configure(raw), { on: true, dir });
+  }
+  assert.equal(lang.configure(undefined).on, false, "无配置仍使用关闭默认值");
+});
+
 // 跨字段一致性：strip.min > dup.min 会「判红了但删不了」——两个字段单独看都合法，
 // 只有放在一起才矛盾。这条判据就是为这种矛盾存在的。
 test("strip.min 大于 dup.min 时报告 strip-gt-dup", async () => {

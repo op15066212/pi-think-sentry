@@ -28,6 +28,7 @@
 
 - `dup.min`：重复行门槛，默认 `4`。
 - `lang.dir`：目标语言，默认 `zh`。
+- `lang.on`：语言守护默认关闭；缺字段沿用关闭默认值，旧式字符串配置 `"zh"` / `"en"` 仍表示显式开启。
 - `signature.keepTurns`：保留最近的 assistant 最小轮数，默认 `30`。
 - `binding`、`intercept`、`strip`：provider 绑定、拦截和处置开关。
 

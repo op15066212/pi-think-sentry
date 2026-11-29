@@ -1,7 +1,7 @@
 # 设置
 
 一个文件：插件目录下的 `settings.json`。首次启动自动生成，之后不再覆盖。
-改完下一次 `session_start` 生效，不用重启 pi。
+改完后下一次 `tool_call` 或 `turn_end` 会重新读取并生效，不必重启 pi。旧格式字符串 `"zh"` / `"en"` 是显式配置，继续视为开启；新配置默认 `lang.on: false`。
 
 ## 全文
 
