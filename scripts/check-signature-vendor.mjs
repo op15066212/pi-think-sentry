@@ -17,6 +17,8 @@ if (import.meta.main) {
     const source = fs.readFileSync(path.join(root, "src/vendor/signature-policy.mjs"), "utf8");
     const m = JSON.parse(fs.readFileSync(path.join(root, "src/vendor/signature-policy.json"), "utf8"));
     assert(matches(source, m.sha256), "Vendored policy drifted from canonical source snapshot");
+    const upstream = path.resolve(root, "..", m.source);
+    if (fs.existsSync(upstream)) assert(matches(fs.readFileSync(upstream, "utf8"), m.sha256), "Canonical source changed; regenerate the deployment snapshot");
     console.log("PASS synchronized signature policy " + m.sha256.slice(0, 16));
   }
 }
