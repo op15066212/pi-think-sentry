@@ -12,7 +12,7 @@ import signature from "../src/features/signature.ts";
 const asst = (id, sig = "reasoning_content", text = "t-" + id) => ({
   id,
   type: "message",
-  message: { role: "assistant", content: [{ type: "thinking", thinking: text, thinkingSignature: sig }] },
+  message: { role: "assistant", api: "openai-completions", provider: "test", model: "qwen", content: [{ type: "thinking", thinking: text, thinkingSignature: sig }] },
 });
 const user = (id) => ({ id, type: "message", message: { role: "user", content: [{ type: "text", text: "u" }] } });
 
@@ -48,7 +48,7 @@ test("非 assistant 与非 message 的 entry 一概不碰", () => {
 });
 
 test("没有签名的 assistant 不产生 edit（不制造空补丁）", () => {
-  const noSig = { id: "a1", type: "message", message: { role: "assistant", content: [{ type: "thinking", thinking: "x" }] } };
+  const noSig = { id: "a1", type: "message", message: { role: "assistant", api: "openai-completions", provider: "test", model: "qwen", content: [{ type: "thinking", thinking: "x" }] } };
   // 两个 assistant，keepTurns=0 时都该进结果；但 noSig 没有签名，必须被跳过。
   const edits = planSignatureCleanup([noSig, asst("a2")], 0);
   assert.deepEqual(edits.map((e) => e.targetId), ["a2"], "没有签名的那条不该产生 edit");
@@ -70,9 +70,9 @@ test("反例：最后一条 edit 又把签名写回去了，必须再清", () =>
   assert.deepEqual(planSignatureCleanup(entries, 0).map((e) => e.targetId), ["a1"]);
 });
 
-test("反例：replacement = null（整条从上下文省略）不算已清签名", () => {
+test("反例：replacement = null（整条从上下文省略）保持隐藏，不生成覆盖", () => {
   const entries = [asst("a1"), { id: "e1", type: "context_edit", targetId: "a1", replacement: null }];
-  assert.deepEqual(planSignatureCleanup(entries, 0).map((e) => e.targetId), ["a1"]);
+  assert.deepEqual(planSignatureCleanup(entries, 0).map((e) => e.targetId), []);
 });
 
 test("反例：只清过一次、但后来又追加了新的过期条目，新条目照样要清", () => {

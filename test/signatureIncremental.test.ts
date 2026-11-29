@@ -12,7 +12,7 @@ import { join } from "node:path";
 const asst = (i, sig = "reasoning_content") => ({
   id: "a" + i,
   type: "message",
-  message: { role: "assistant", content: [{ type: "thinking", thinking: "t" + i, thinkingSignature: sig }] },
+  message: { role: "assistant", api: "openai-completions", provider: "test", model: "qwen", content: [{ type: "thinking", thinking: "t" + i, thinkingSignature: sig }] },
 });
 const user = (i) => ({ id: "u" + i, type: "message", message: { role: "user", content: [{ type: "text", text: "q" + i }] } });
 
@@ -49,7 +49,8 @@ test("稳态：边界不动时第二轮产出 0（幂等的另一半）", () => 
   const entries = session(60);
   const r1 = planSignatureCleanupIncremental(entries, 30, { boundary: 0 });
   assert.ok(r1.edits.length > 0, "坏样本：第一轮必须真的清出东西");
-  const r2 = planSignatureCleanupIncremental(entries, 30, r1.state);
+  const persisted = entries.concat(r1.edits.map((e, i) => ({ ...e, id: "clean-" + i })));
+  const r2 = planSignatureCleanupIncremental(persisted, 30, r1.state);
   assert.equal(r2.edits.length, 0);
 });
 

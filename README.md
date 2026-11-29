@@ -7,7 +7,7 @@
 | 钩子 | 行为 |
 | --- | --- |
 | `tool_call` | 检查 thinking；判红时阻止调用并返回原因 |
-| `turn_end` | 删除保留范围以外的 thinkingSignature |
+| `turn_end` | 完整结束后，只给保留范围外的兼容消息追加去签名改写；原 JSONL 消息不动 |
 
 插件目录：`~/.pi/agent/extensions/pi-think-sentry/`。
 
@@ -30,6 +30,18 @@
 - `lang.dir`：目标语言，默认 `zh`。
 - `signature.keepTurns`：保留最近的 assistant 最小轮数，默认 `30`。
 - `binding`、`intercept`、`strip`：provider 绑定、拦截和处置开关。
+
+## 签名清理的安全边界
+
+清理以宿主提供的当前上下文为准；旧版宿主退回当前分支。最后一条 `context_edit` 生效；隐藏消息不恢复，已有正文、工具调用及其他字段不回退。清理也纳入同一轮其他插件已经提出、尚未落盘的改写。
+
+只清明确兼容的 `openai-completions` 消息，同时检查当前模型和历史消息元数据。Anthropic、Bedrock、OpenAI Responses、模型或协议未知时保留签名。代价是部分自定义别名不会自动清理，磁盘原消息签名也不会减少；安全性优先于清理数量。
+
+规则的唯一可编辑源是[会话医生的签名策略模块](https://github.com/op15066212/session-doctor/blob/main/bin/lib/signature-policy.mjs)；本仓 `src/vendor/signature-policy.mjs` 是部署快照，由同步脚本生成并用摘要检查。没有跨仓绝对路径依赖。
+
+不再以“扫过某个下标”表示清理成功：每次重新检查生效层，只有去签名记录真的保存后，下一次才不再产出。代价为每轮线性扫描当前上下文，而不是只扫新增部分。
+
+使用 [fast-check](https://github.com/dubzzz/fast-check)（MIT，仅开发依赖）自动生成输入，并在失败时缩小反例，不自行编写随机测试器。固定种子、有限样本上限见 `test/signatureSafety.test.ts`。
 
 ## 实现边界
 

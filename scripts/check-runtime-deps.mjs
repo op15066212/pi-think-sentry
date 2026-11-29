@@ -9,7 +9,7 @@
 //
 // 规则：
 //   dependencies / optionalDependencies / peerDependencies 一律必须为空
-//   devDependencies 只允许 @types/* 与 typescript（类型与编译，不参与运行）
+//   devDependencies 允许 @types/*、typescript、fast-check（不参与运行）
 //
 // 要引入第三方能力时的正确做法：vendoring（把需要的部分拷进本仓、写明出处与许可），
 // 而不是加一条 dependencies。判据不看做法，只看 package.json。
@@ -38,8 +38,8 @@ export function problemsOf(pkg) {
   }
   const dev = Object.keys((pkg && pkg.devDependencies) || {});
   for (const name of dev) {
-    const allowed = name.startsWith("@types/") || name === "typescript";
-    if (!allowed) out.push("devDependencies 里出现 " + name + "：只允许 @types/* 与 typescript（其余是真的运行时依赖混进了开发面）");
+    const allowed = name.startsWith("@types/") || name === "typescript" || name === "fast-check";
+    if (!allowed) out.push("devDependencies 未经交付核验：" + name);
   }
   return out;
 }
@@ -53,6 +53,8 @@ if (import.meta.main && process.argv.includes("--selftest")) {
     ["peerDependencies 也算运行时 -> 应红", problemsOf({ peerDependencies: { x: "1" } }).length === 1],
     ["dev 里出现别的包 -> 应红", problemsOf({ devDependencies: { husky: "9" } }).length === 1],
     ["@types/* 与 typescript -> 必须绿", problemsOf({ devDependencies: { "@types/node": "1", typescript: "1" } }).length === 0],
+    ["fast-check 开发工具 -> 放行", problemsOf({ devDependencies: { "fast-check": "4.11.0" } }).length === 0],
+    ["fast-check 运行时误用 -> 应红", problemsOf({ dependencies: { "fast-check": "4.11.0" } }).length === 1],
     ["三个运行时字段都缺 -> 必须绿（默认干净）", problemsOf({}).length === 0],
   ];
   let bad = 0;
@@ -66,6 +68,6 @@ if (import.meta.main) {
   if (!fs.existsSync(p)) { console.error("读不到 " + p + "（rc=2，环境缺失）"); process.exit(2); }
   const problems = problemsOf(JSON.parse(fs.readFileSync(p, "utf8")));
   for (const x of problems) console.log("红  " + x);
-  console.log("check-runtime-deps: 运行时依赖 0 个，dev 只有类型与编译" + (problems.length ? "，问题 " + problems.length + " 处" : ""));
+  console.log("check-runtime-deps: runtime isolation + approved development tools" + (problems.length ? "，问题 " + problems.length + " 处" : ""));
   process.exit(problems.length === 0 ? 0 : 1);
 }

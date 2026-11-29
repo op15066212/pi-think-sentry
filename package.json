@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "pi 扩展：判据只有两条（同一行复诵、思考的语言方向）。判红了在工具调用前拦下，轮末按判据给的行号删重复行，位置看不见时保持上一次判决。",
+  "description": "pi 扩展：工具调用前检查思考的重复行和语言；完整轮末安全清理过期签名，保留已有正文改写和隐藏状态。",
   "scripts": {
     "test": "node --experimental-strip-types --test test/*.test.ts && node bin/check-probes.mjs",
     "test:rpc": "node test/rpc.test.mjs && node test/rpc-strip.test.mjs",
@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "fast-check": "4.11.0",
     "typescript": "^7.0.2"
   }
 }

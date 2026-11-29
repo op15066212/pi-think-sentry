@@ -9,7 +9,8 @@ import { TRUE_WORDS, FALSE_WORDS, rejectsOf, validUnit } from "./values.ts";
 import { detectBinding, label as bindingLabel, type Binding } from "./features/binding.ts";
 import { judgeThinking, judgeCfg, type JudgeCfg } from "./judges.ts";
 import intercept, { SAY_BLOCK, SAY_LANG } from "./features/intercept.ts";
-import { planSignatureCleanupIncremental, type CleanupState } from "./algo/signature.ts";
+import { planSignatureCleanup } from "./algo/signature.ts";
+import { canCleanSignature } from "./vendor/signature-policy.mjs";
 import { branchEntries } from "./algo/branch.ts";
 
 export { SAY_BLOCK, SAY_LANG };
@@ -302,9 +303,6 @@ export default async function installGuard(pi: any) {
   // 这条立刻被 state.test.ts 抓到（BBB 的 blocked 会变成 2）。
   for (const k of Object.keys(stats)) (stats as Record<string, any>)[k] = Number.isFinite(saved[k]) ? saved[k] : 0;
 
-  // 签名清理的水位：只处理「刚过期」的那几条，不每轮把历史重数一遍（2026-11-25）。
-  // 与 stats 一样按会话归零：换会话时 entries 换了一套，旧水位没有意义。
-  let sigState: CleanupState = { boundary: 0 };
   // 2026-11-26 使用者把范围收到两个：「tool_call 拒绝执行」与「清 thinkingSignature」。
   // 因此这里只注册**两个钩子**。删掉的是 before_agent_start 与 message_update：
   // 前者只为重置帧级状态，后者每帧判一次（流式一段 1268 字符的思考会来几十帧）。
@@ -370,36 +368,22 @@ export default async function installGuard(pi: any) {
     },
   });
 
-  // turn_end 只剩一件事：清 thinkingSignature（保留最近 keepTurns 轮）。
-  // 这一条是使用者 2026-11-24 明确要的，仍然写 context_edit —— 抹的是签名，不是内容。
+  // Reuse the host's append-only edits; never rewrite a running session file.
   pi.on("turn_end", async (event: any, ctx: any) => {
     const c = refresh();
-    syncBinding(ctx, c);
-    // 分母只算走完的轮次：中断/报错的回答没有完整结果，计进去会低估拦截率。
-    if ((event?.outcome ?? "unknown") === "completed") stats.turns++;
-    const entries: any[] = [];
-    if (c.signature.on) {
-      try {
-        // branchEntries() 取当前分支（不是文件全集）；context_edit 的 targetId
-        // 能指向任意 entry，所以清历史不需要改 jsonl（B1 边界不变）。
-        const all: any[] = branchEntries(ctx);
-        // 增量版：幂等修好后第二轮起产出恒为 0，全量扫 26000 条要 4.4ms。
-        // 水位停在「上一次的过期区右端」，跨会话归零（见 sigState）。
-        const inc = planSignatureCleanupIncremental(all, c.signature.keepTurns, sigState);
-        sigState = inc.state;
-        for (const ed of inc.edits) entries.push(ed);
-        if (inc.edits.length) trace("hook", { h: "turn_end", phase: "signature", cleaned: inc.edits.length });
-      } catch (e: any) {
-        // 清签名失败不该影响这一轮的其它提案：记一笔，继续。
-        trace("hook", { h: "turn_end", phase: "signature-error", why: String(e?.message || e) });
-      }
-    }
-    // 落一次状态：turns 是分母，只在内存里加就等于「本轮没发生过」。
+    const bound = syncBinding(ctx, c);
+    if (event?.outcome === "completed") stats.turns++;
     writeState();
-    if (!entries.length) return undefined;
-    // 返回 entries 会替换掉「这一轮已经提案的那些」，不是追加（pi 文档：returning entries or
-    // continue replaces only that field）。所以必须显式带上 event.entries，否则同时装了别的
-    // turn_end 扩展时，它们的提案会被整段盖掉——不是报错，是安静地不生效。
-    return { entries: [...(Array.isArray(event?.entries) ? event.entries : []), ...entries] };
+    const model = ctx?.model;
+    if (event?.outcome !== "completed" || !c.signature.on || !bound.capture
+      || !canCleanSignature({ ...model, role: "assistant", model: model?.id || model?.model })) return;
+    const proposed = Array.isArray(event?.entries) ? event.entries : [];
+    // Earlier handlers' proposals have not reached getBranch() yet. Include them last.
+    const sm = ctx?.sessionManager;
+    const active = typeof sm?.buildContextEntries === "function" ? sm.buildContextEntries() : branchEntries(ctx);
+    const edits = planSignatureCleanup([...active, ...proposed], c.signature.keepTurns);
+    if (!edits.length) return;
+    trace("hook", { h: "turn_end", phase: "signature", cleaned: edits.length });
+    return { entries: [...proposed, ...edits] };
   });
 }
