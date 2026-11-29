@@ -136,7 +136,7 @@ export function ruleMatrix(rules, judgesMod, samples, strength) {
     }
 
     // 组合判据的胜者必须等于按强度算出来的那条——不是"第一个 return 的那条"。
-    const combined = judgesMod.judgeThinking(s.text);
+    const combined = judgesMod.judgeThinking(s.text, { langOn: true });
     if (combined.kind !== want.kind || combined.rule !== want.rule) {
       out.push("样本 " + s.name + "：按强度胜者应是 " + want.kind + "/" + (want.rule || "-") + "，组合判据判给 " + combined.kind + "/" + combined.rule);
     }

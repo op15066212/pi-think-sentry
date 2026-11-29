@@ -9,7 +9,7 @@
 {
   "intercept": { "on": true },
   "dup":       { "on": true, "min": 4 },
-  "lang":      { "on": true, "dir": "zh" },
+  "lang":      { "on": false, "dir": "zh" },
   "signature": { "on": true, "keepTurns": 30 },
   "strip":     { "on": true, "min": 4 },
   "binding":   { "allowGateway": false }
@@ -43,7 +43,7 @@
 
 | 键 | 默认 | 什么时候改 |
 | --- | --- | --- |
-| `on` | `true` | 关掉后不再判语言 |
+| `on` | `false` | 默认不判语言；需要语言守护时设 `true` |
 | `dir` | `"zh"` | 目标语言。写 `"en"` 时判的方向整个反过来 |
 
 先剥掉围栏、行内代码、公式、URL、盘符路径，再比较非目标语言行数与目标语言行数。

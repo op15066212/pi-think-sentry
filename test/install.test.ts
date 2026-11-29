@@ -76,7 +76,9 @@ test("碎片：工具调用之前拦一次，原因含词与次数", async () =>
   assert.match(res.reason, /\d+/);
 });
 
-test("语言：整段英文之后工具调用照样拦，给的是语言处方", async () => {
+test("语言：整段英文之后工具调用照样拦，给的是语言处方", async (t) => {
+  fs.writeFileSync(process.env.CURB_CONFIG_FILE!, JSON.stringify({ lang: { on: true } }));
+  t.after(() => fs.rmSync(process.env.CURB_CONFIG_FILE!, { force: true }));
   // 2026-11-18 重启后实测：拦是拦了，理由却是「同一行出现了 ? 次」后面空白。
   // 原因是当时 STREAM 只把 strip 记进那份跨帧缓存，retract 没记，tool_call 处拿不到判据。
   // （那份缓存 lastV 已于 2026-11-27 随每帧预判一起删掉，改成 tool_call 现场判；这条留着说明当时形态。）
@@ -101,7 +103,9 @@ test("判据由红转干净后，工具调用不该被拦", async () => {
 });
 
 
-test("中文守护：整段英文不撤回，只在工具调用前拦", async () => {
+test("中文守护：整段英文不撤回，只在工具调用前拦", async (t) => {
+  fs.writeFileSync(process.env.CURB_CONFIG_FILE!, JSON.stringify({ lang: { on: true } }));
+  t.after(() => fs.rmSync(process.env.CURB_CONFIG_FILE!, { force: true }));
   resetCooldown();
   const pi = fakePi();
   await installGuard(pi);
@@ -146,7 +150,9 @@ test("中断的轮次不介入：aborted 不改写、error 不撤回", async () 
 });
 
 
-test("观察面：拦过一次后 blocked 计数与命令输出都能看到", async () => {
+test("观察面：拦过一次后 blocked 计数与命令输出都能看到", async (t) => {
+  fs.writeFileSync(process.env.CURB_CONFIG_FILE!, JSON.stringify({ lang: { on: true } }));
+  t.after(() => fs.rmSync(process.env.CURB_CONFIG_FILE!, { force: true }));
   resetCooldown();
   const pi = fakePi();
   await installGuard(pi);

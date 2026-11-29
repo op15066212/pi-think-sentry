@@ -6,7 +6,7 @@ import { stripDupLines } from "../src/cut.ts";
 // 下面四个样本原本散在被删的状态机用例里，判据用例还要用，收回到文件头。
 // 注入文案从参数传（2026-11-22）：judges 不再持有全局，skip 由这里显式给。
 let skip = "";
-const judge = (t: string) => judgeThinking(t, judgeCfg({ skip }));
+const judge = (t: string) => judgeThinking(t, judgeCfg({ skip, langOn: true }));
 
 const PROSE_TAIL = "改完之后重点看退出码是不是零，不去看打印出来的文字，这样才算跑通一次验证。";
 const CN_BODY = "读完三个文件后我发现阈值写在配置里而不是代码里，所以下一步应该改配置再跑一次测试看退出码是否为零，然后确认没有别处也写了这个值。";

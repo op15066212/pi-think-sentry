@@ -24,6 +24,36 @@ const strip = (await import("../src/features/strip.ts")).default;
 const wipe = () => { try { fs.rmSync(TMP, { force: true }); } catch {} };
 const write = (v) => fs.writeFileSync(TMP, typeof v === "string" ? v : JSON.stringify(v));
 
+
+test("语言守护首次生成与无配置回退均默认关闭", () => {
+  wipe();
+  assert.equal(defaults().lang.on, false);
+  assert.equal(readConfig().lang.on, false);
+  ensureConfig();
+  assert.equal(readJson().lang.on, false);
+  assert.equal(judgeCfg().langOn, false);
+  assert.equal(judgeThinking("I will inspect the configuration file.").kind, "none");
+});
+
+test("语言守护缺字段与非法开关回退关闭", () => {
+  for (const lang of [undefined, {}, { on: "invalid" }, { on: null }]) {
+    write({ lang });
+    assert.equal(readConfig().lang.on, false, JSON.stringify(lang));
+  }
+  write("{ broken");
+  assert.equal(readConfig().lang.on, false);
+});
+
+test("语言守护显式开启仍判红，显式关闭放行", () => {
+  const english = "I will inspect the configuration file.";
+  for (const on of [true, false]) {
+    write({ lang: { on } });
+    const cfg = readConfig();
+    assert.equal(cfg.lang.on, on);
+    assert.equal(judgeThinking(english, { langOn: cfg.lang.on }).kind, on ? "retract" : "none");
+  }
+});
+
 // 跨字段一致性：strip.min > dup.min 会「判红了但删不了」——两个字段单独看都合法，
 // 只有放在一起才矛盾。这条判据就是为这种矛盾存在的。
 test("strip.min 大于 dup.min 时报告 strip-gt-dup", async () => {

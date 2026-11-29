@@ -11,8 +11,8 @@ import { judgeThinking, judgeCfg } from "../src/judges.ts";
 
 const one = (thinking: string) => [{ type: "thinking", thinking }];
 const textOf = (r: any) => r?.content?.[0]?.thinking ?? null;
-// 默认 cfg 就是两条都开、门槛 3（2026-11-22：配置从参数进，不再有全局 setter）。
-const gate = (t: string) => judgeThinking(t);
+// 本组显式开启语言守护，验证它与删重复行的边界，不依赖默认开关。
+const gate = (t: string) => judgeThinking(t, { langOn: true });
 
 test("判据认定重复行：按门槛删掉", () => {
   const think = "甲\n甲\n甲\n甲\n乙";

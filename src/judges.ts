@@ -90,7 +90,7 @@ export const judgeCfg = (patch: any = {}): JudgeCfg => {
     inlineOn: patch.inlineOn !== false,
     runOn: patch.runOn === true,
     prefixOn: patch.prefixOn === true,
-    langOn: patch.langOn !== false,
+    langOn: patch.langOn === undefined ? DEFAULTS.lang.on : patch.langOn !== false,
     langDir: patch.langDir === "en" ? "en" : "zh",
   };
 };

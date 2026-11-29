@@ -16,7 +16,7 @@ export default {
     }
     const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     return {
-      on: asBool(true, r.on, "lang.on"),
+      on: asBool(defaultsOf("lang").on === true, r.on, "lang.on"),
       dir: asEnum("zh", r.dir, ["zh", "en"] as const, "lang.dir"),
     };
   },
