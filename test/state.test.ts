@@ -24,12 +24,14 @@ function fakePi() {
   return { hooks, on(n: string, f: Function) { (hooks[n] ||= []).push(f); }, registerCommand() {} };
 }
 const call = async (pi: any, name: string, event: any = {}, ctx: any = undefined) => {
+  ctx ??= { model: { provider: "test", api: "test", id: "test-model" }, sessionManager: { getBranch: () => [], buildContextEntries: () => [] } };
   const out = [];
   for (const fn of pi.hooks[name] || []) out.push(await fn(event, ctx));
   return out;
 };
 // tool_call 现在现场判：给它一份会话历史即可，不再先推判决。
 const ctxOf = (think: string) => ({
+  model: { provider: "test", api: "test", id: "test-model" },
   sessionManager: {
     getEntries: () => [
       { type: "message", id: "u1", parentId: null, message: { role: "user", content: [{ type: "text", text: "问" }] } },

@@ -1,6 +1,7 @@
 // pi 扩展接线：只做分发。
 // 功能各自一个模块（src/features/，清单见 src/config.ts 的 MODULES），配置读写集中在 src/config.ts。
 // 这里没有业务判断，只有「哪个事件交给哪个模块」。
+import type { ExtensionAPI, ExtensionContext, ToolCallEvent, TurnEndEvent } from "@earendil-works/pi-coding-agent";
 import fs from "node:fs";
 import path from "node:path";
 import { MODULES, readConfig, writeConfig, configFile, ensureConfig, readProblem } from "./config.ts";
@@ -166,15 +167,20 @@ const readState = () => {
 };
 
 // 一次写盘带全部计数；顺手丢掉一天前的旧会话，免得文件无限长。
+const stateTimestamp = (value: unknown): number => {
+  if (!value || typeof value !== "object" || !("at" in value)) return 0;
+  return Number(value.at || 0);
+};
+
 const writeState = () => {
   try {
     fs.mkdirSync(path.dirname(stateFile()), { recursive: true });
-    let all = {} as Record<string, any>;
+    let all = {} as Record<string, unknown>;
     try { all = JSON.parse(fs.readFileSync(stateFile(), "utf8")); } catch {}
     all[sessionKey()] = { ...stats, at: Date.now() };
-    const kept = {} as Record<string, any>;
+    const kept = {} as Record<string, unknown>;
     for (const [k, v] of Object.entries(all)) {
-      if (Number(v?.at || 0) > Date.now() - 86400000) kept[k] = v;
+      if (stateTimestamp(v) > Date.now() - 86400000) kept[k] = v;
     }
     fs.writeFileSync(stateFile(), JSON.stringify(kept));
   } catch {}
@@ -273,8 +279,8 @@ const runCommand = (args: any) => {
     if (parts.length > 2) return "开关的用法是「" + name + " on」或「" + name + " off」，不接受第三个参数。没有写入。";
     patch = { on: key === "on" };
   }
-  else if ((m.defaults as Record<string, any>)[key] !== undefined) {
-    const parsed = parseValue((m.defaults as Record<string, any>)[key], raw);
+  else if ((m.defaults as Record<string, unknown>)[key] !== undefined) {
+    const parsed = parseValue((m.defaults as Record<string, unknown>)[key], raw);
     if (!parsed.ok) return parsed.why;
     patch = { [key]: parsed.v };
   }
@@ -285,7 +291,7 @@ const runCommand = (args: any) => {
   return JSON.stringify({ [name]: next });
 };
 
-export default async function installGuard(pi: any) {
+export default async function installGuard(pi: ExtensionAPI) {
   // 启动即留痕（R11）：这一行是「这个进程加载了哪一版」的唯一自证。
   // 没有它的时候，我只能比进程启动时刻与文件修改时刻——那是推断，不是证据。
   ledger({ v: VERSION, ev: "boot", cwd: import.meta.dirname, config: configFile(), code: LOADED_STAMP });
@@ -301,7 +307,10 @@ export default async function installGuard(pi: any) {
   // 按会话回填：saved 里没有的键必须归零，不能留着上一个会话的值（2026-11-22）。
   // 只回填不清零时，同一进程换会话会继承前一个会话的计数——CURB_SESSION_KEY 一可控，
   // 这条立刻被 state.test.ts 抓到（BBB 的 blocked 会变成 2）。
-  for (const k of Object.keys(stats)) (stats as Record<string, any>)[k] = Number.isFinite(saved[k]) ? saved[k] : 0;
+  for (const k of Object.keys(stats)) {
+    const value = saved[k];
+    (stats as Record<string, number>)[k] = typeof value === "number" && Number.isFinite(value) ? value : 0;
+  }
 
   // 2026-11-26 使用者把范围收到两个：「tool_call 拒绝执行」与「清 thinkingSignature」。
   // 因此这里只注册**两个钩子**。删掉的是 before_agent_start 与 message_update：
@@ -324,7 +333,7 @@ export default async function installGuard(pi: any) {
     return "";
   };
 
-  pi.on("tool_call", async (_event: any, ctx: any) => {
+  pi.on("tool_call", async (_event: ToolCallEvent, ctx: ExtensionContext) => {
     const c = refresh();
     syncBinding(ctx, c);
     if (!c.intercept.on) return undefined;
@@ -360,23 +369,23 @@ export default async function installGuard(pi: any) {
 
   pi.registerCommand?.("think-sentry", {
     description: "pi-think-sentry：查看与修改功能开关和参数",
-    handler: async (args: any, ctx: any) => {
+    handler: async (args: string, ctx) => {
       const out = runCommand(args);
       ctx?.ui?.notify?.(out, "info");
       if (args) { applyCfg(readConfig()); cfgStamp = statStamp(); }
-      return out;
+      return;
     },
   });
 
   // Reuse the host's append-only edits; never rewrite a running session file.
-  pi.on("turn_end", async (event: any, ctx: any) => {
+  pi.on("turn_end", async (event: TurnEndEvent, ctx: ExtensionContext) => {
     const c = refresh();
     const bound = syncBinding(ctx, c);
     if (event?.outcome === "completed") stats.turns++;
     writeState();
-    const model = ctx?.model;
+    const model = ctx.model;
     if (event?.outcome !== "completed" || !c.signature.on || !bound.capture
-      || !canCleanSignature({ ...model, role: "assistant", model: model?.id || model?.model })) return;
+      || !canCleanSignature({ ...model, role: "assistant" })) return;
     const proposed = Array.isArray(event?.entries) ? event.entries : [];
     // Earlier handlers' proposals have not reached getBranch() yet. Include them last.
     const sm = ctx?.sessionManager;

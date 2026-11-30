@@ -9,7 +9,7 @@
 //
 // 规则：
 //   dependencies / optionalDependencies / peerDependencies 一律必须为空
-//   devDependencies 允许 @types/*、typescript、fast-check（不参与运行）
+//   devDependencies 允许 @types/*、typescript、fast-check、@earendil-works/pi-coding-agent（只参与类型检查，不参与运行）
 //
 // 要引入第三方能力时的正确做法：vendoring（把需要的部分拷进本仓、写明出处与许可），
 // 而不是加一条 dependencies。判据不看做法，只看 package.json。
@@ -18,6 +18,7 @@
 //   运行时依赖非空            -> rc=1
 //   devDependencies 里出现别的包 -> rc=1
 //   @types/* 与 typescript     -> 放行
+//   @earendil-works/pi-coding-agent -> 只允许开发期类型契约，不参与运行
 //   三个运行时字段缺失         -> 放行（默认干净）
 //
 // rc: 0 干净 ｜ 1 有运行时依赖 ｜ 2 package.json 读不到
@@ -38,7 +39,7 @@ export function problemsOf(pkg) {
   }
   const dev = Object.keys((pkg && pkg.devDependencies) || {});
   for (const name of dev) {
-    const allowed = name.startsWith("@types/") || name === "typescript" || name === "fast-check";
+    const allowed = name.startsWith("@types/") || name === "typescript" || name === "fast-check" || name === "@earendil-works/pi-coding-agent";
     if (!allowed) out.push("devDependencies 未经交付核验：" + name);
   }
   return out;
@@ -53,6 +54,7 @@ if (import.meta.main && process.argv.includes("--selftest")) {
     ["peerDependencies 也算运行时 -> 应红", problemsOf({ peerDependencies: { x: "1" } }).length === 1],
     ["dev 里出现别的包 -> 应红", problemsOf({ devDependencies: { husky: "9" } }).length === 1],
     ["@types/* 与 typescript -> 必须绿", problemsOf({ devDependencies: { "@types/node": "1", typescript: "1" } }).length === 0],
+    ["Pi 官方类型契约只在开发面 -> 放行", problemsOf({ devDependencies: { "@earendil-works/pi-coding-agent": "1.7.0" } }).length === 0],
     ["fast-check 开发工具 -> 放行", problemsOf({ devDependencies: { "fast-check": "4.11.0" } }).length === 0],
     ["fast-check 运行时误用 -> 应红", problemsOf({ dependencies: { "fast-check": "4.11.0" } }).length === 1],
     ["三个运行时字段都缺 -> 必须绿（默认干净）", problemsOf({}).length === 0],

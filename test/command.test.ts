@@ -21,8 +21,10 @@ const { default: installGuard } = await import("../src/index.ts");
 
 function fakePi() {
   const commands: Record<string, any> = {};
-  return { commands, on() {}, registerCommand(n: string, s: any) { commands[n] = s; } };
+  const notices: string[] = [];
+  return { commands, notices, on() {}, registerCommand(n: string, s: any) { commands[n] = s; } };
 }
+const commandContext = (notices: string[]) => ({ ui: { notify(message: string) { notices.push(message); } } });
 const read = () => JSON.parse(fs.readFileSync(CFG, "utf8"));
 
 test("非法值：返回原因，配置文件一个字都不变", async () => {
@@ -36,21 +38,23 @@ test("非法值：返回原因，配置文件一个字都不变", async () => {
     ["dup on maybe", "多余参数"],
   ];
   for (const [args, why] of bad) {
-    const out = await cmd.handler(args, { ui: { notify() {} } });
-    assert.equal(typeof out, "string", why + "：应当返回原因");
+    const count = pi.notices.length;
+    await cmd.handler(args, commandContext(pi.notices));
+    const out = pi.notices[count];
+    assert.ok(out, why + "：应通过通知给出原因");
     assert.ok(!out.trim().startsWith("{"), why + "：不得返回成功形状，实际 " + out);
     assert.ok(out.includes("没有写入"), why + "：原因里要说清没写，实际 " + out);
     assert.equal(fs.readFileSync(CFG, "utf8"), before, why + "：文件不得变");
   }
 });
 
-test("合法值：写进去，输出与磁盘一致", async () => {
+test("合法值：写进去，通知与磁盘一致", async () => {
   const pi = fakePi();
   await installGuard(pi);
   const cmd = pi.commands["think-sentry"];
-  const out = await cmd.handler("dup min 5", { ui: { notify() {} } });
-  assert.equal(JSON.parse(out).dup.min, 5);
+  await cmd.handler("dup min 5", commandContext(pi.notices));
+  assert.equal(JSON.parse(pi.notices.at(-1) ?? "{}").dup.min, 5);
   assert.equal(read().dup.min, 5);
-  await cmd.handler("dup off", { ui: { notify() {} } });
+  await cmd.handler("dup off", commandContext(pi.notices));
   assert.equal(read().dup.on, false, "两段式开关仍要工作");
 });

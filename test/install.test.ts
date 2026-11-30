@@ -27,7 +27,9 @@ function fakePi() {
 }
 const msgOf = (thinking: string) => ({ content: [{ type: "thinking", thinking }, { type: "text", text: "回答" }] });
 const resetCooldown = () => { try { fs.rmSync(TMP_STATE, { force: true }); } catch {} };
+const defaultCtx = { model: { provider: "test", api: "test", id: "test-model" }, sessionManager: { getBranch: () => [], buildContextEntries: () => [] } };
 const call = async (pi: any, name: string, event: any = {}, ctx: any = undefined) => {
+  ctx ??= defaultCtx;
   const out = [];
   for (const fn of pi.hooks[name] || []) out.push(await fn(event, ctx));
   return out;
@@ -36,11 +38,13 @@ const call = async (pi: any, name: string, event: any = {}, ctx: any = undefined
 // 2026-11-26：tool_call 改成现场判（从会话历史取最后一条 assistant 的思考）。
 // 所以这些用例给 tool_call 一份历史，不再先 message_update 推判决。
 const ctxOf = (think: string) => ({
+  model: { provider: "test", api: "test", id: "test-model" },
   sessionManager: {
-    getEntries: () => [
+    getBranch: () => [
       { type: "message", id: "u1", parentId: null, message: { role: "user", content: [{ type: "text", text: "问" }] } },
       { type: "message", id: "a1", parentId: "u1", message: { role: "assistant", content: [{ type: "thinking", thinking: think }] } },
     ],
+    buildContextEntries: () => [],
   },
 });
 
@@ -159,8 +163,11 @@ test("观察面：拦过一次后 blocked 计数与命令输出都能看到", as
   await call(pi, "tool_call", { name: "bash" }, ctxOf(EN));
   const cmd = pi.commands["think-sentry"];
   assert.ok(cmd, "应当注册 think-sentry 命令");
-  const out = await cmd.handler("", { ui: { notify() {} } });
-  // 默认是给人读的 4 行短表（2026-11-23 用户反馈：一坨 JSON 又丑又溢出、没复制按钮）
+  const notices: string[] = [];
+  const commandContext = { ui: { notify(message: string) { notices.push(message); } } };
+  await cmd.handler("", commandContext);
+  const out = notices.at(-1) ?? "";
+  // 默认是给人读的短表。
   assert.ok(/^capture (on|off)\b/m.test(out), "第一行应当是 capture on|off，实际：" + out);
   assert.ok(/拦 [1-9]/.test(out), "要能看到拦过几次，实际：" + out);
   const rows = out.split("\n");
@@ -168,8 +175,8 @@ test("观察面：拦过一次后 blocked 计数与命令输出都能看到", as
   for (const line of rows) {
     assert.ok(line.length <= 44, "每行 ≤ 44 字符（弹窗会溢出），实际 " + line.length + "：" + line);
   }
-  // 机读走 json 参数：同一次调用，两种出口
-  const j = JSON.parse(await cmd.handler("json", { ui: { notify() {} } }));
+  await cmd.handler("json", commandContext);
+  const j = JSON.parse(notices.at(-1) ?? "{}");
   assert.ok(j.blocked >= 1, "json 里 blocked 应当至少 1");
   assert.equal(typeof j.lang, "string", "json 里要有 lang");
 });

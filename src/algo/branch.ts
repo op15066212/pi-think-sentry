@@ -1,3 +1,4 @@
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 // 从 pi 的 ctx 里取「当前分支」的条目。
 //
 // 为什么单独一个文件：这条判据要能被单测，而它唯一做的事就是「选哪个数组」。
@@ -21,8 +22,8 @@
  *
  * 回退到 getEntries 只为兼容没有 getBranch 的老版本 pi。
  */
-export function branchEntries(ctx: any): any[] {
-	const sm = (ctx as any)?.sessionManager;
+export function branchEntries(ctx: ExtensionContext): any[] {
+	const sm = ctx?.sessionManager;
 	if (typeof sm?.getBranch === "function") return sm.getBranch();
 	return sm?.getEntries?.() ?? [];
 }

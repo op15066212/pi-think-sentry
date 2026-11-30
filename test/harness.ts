@@ -12,6 +12,7 @@ export function fakePi() {
   return { hooks, on(n: string, f: Function) { (hooks[n] ||= []).push(f); }, registerCommand() {} };
 }
 export const call = async (pi: any, name: string, event: any = {}, ctx: any = undefined) => {
+  ctx ??= { model: { provider: "test", api: "test", id: "test-model" }, sessionManager: { getBranch: () => [], buildContextEntries: () => [] } };
   const out = [];
   for (const fn of pi.hooks[name] || []) out.push(await fn(event, ctx));
   return out;
@@ -21,11 +22,13 @@ export const call = async (pi: any, name: string, event: any = {}, ctx: any = un
 // 所以测试不能再「先 message_update 推判决、再 tool_call 查」，而要直接给 tool_call 一份历史。
 // 这件事必须在 harness 里做一次，否则每个测试各造一遍假 ctx（Ax9：空间轴 / 实例轴）。
 export const ctxOf = (think: string) => ({
+  model: { provider: "test", api: "test", id: "test-model" },
   sessionManager: {
-    getEntries: () => [
+    getBranch: () => [
       { type: "message", id: "u1", parentId: null, message: { role: "user", content: [{ type: "text", text: "问" }] } },
       { type: "message", id: "a1", parentId: "u1", message: { role: "assistant", content: [{ type: "thinking", thinking: think }] } },
     ],
+    buildContextEntries: () => [],
   },
 });
 
