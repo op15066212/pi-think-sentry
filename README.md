@@ -75,3 +75,5 @@ node scripts/check-rules-coverage.mjs
 | 判红过多 | 调整 `dup.min`，再运行 `npm run status` 检查配置与状态 |
 | 配置未生效 | 检查插件目录下的 JSON 与 `npm run status`；下一次相关钩子调用会重读 |
 | 签名被清理 | 调整 `signature.keepTurns` 或关闭 `signature.on` |
+
+<!-- fp-selftest-probe -->
