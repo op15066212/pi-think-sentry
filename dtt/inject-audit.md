@@ -33,3 +33,12 @@
 证明项：`node --experimental-strip-types --test test/config.test.ts`，期望 rc=0；同一文件分别核对 `DEFAULTS.lang.on === false` 与 `lang.configure("zh"/"en").on === true`。
 
 反例有两面：把旧格式字符串默认改成关闭，既有配置会无提示失效；把空配置改成开启，违反默认关闭。第二入口：`npm run verify`，期望 rc=0。
+
+## 形式化验证（Lean 4）
+
+命题：本文件写的判定规则有可计算的模型，与代码同构的那一层由定理固定，不靠读注释相信。
+
+- 证明项：`cd C:/Users/15066212pp/.pi/agent/formal && lake build` → 期望 rc=0（实测 rc=0，7 个构建任务）。
+- 模型：`formal/Formal/Dup.lean`；定理：red_empty、red_at_min、red_below。
+- 反例：把阈值比较改成相反方向、或换一种计数办法，对应定理不再成立，文件内已列出。
+- 边界：形式化覆盖判定模型（计数、阈值、容斥），不覆盖整仓语义；实现与模型的一致性由本仓测试与总检查支撑。
