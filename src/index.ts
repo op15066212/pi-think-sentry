@@ -28,10 +28,13 @@ const trace = (tag: string, data: Record<string, unknown> = {}) => {
 // 有界：只在判红与拦截时写，每次会话量的千分之一；文件超过 2MB 就重开。
 // 台账位置可用环境变量覆盖：与 stateFile 同一写法，测试要把台账指到临时文件才能断言「不虚高」。
 const ledgerFile = () => process.env.PI_THINK_SENTRY_LEDGER || path.join(pluginDir, "ledger", "judgments.jsonl");
+// 目录只需建一次：原来每次判红都 mkdirSync 一次（系统调用），而目录一旦建好就不会消失。
+// 建目录失败时不置位，于是下一次还会重试——不能因为一次失败就永远不写台账。
+let ledgerDirReady = false;
 const ledger = (rec: Record<string, unknown>) => {
   try {
     const f = ledgerFile();
-    fs.mkdirSync(path.dirname(f), { recursive: true });
+    if (!ledgerDirReady) { fs.mkdirSync(path.dirname(f), { recursive: true }); ledgerDirReady = true; }
     try { if (fs.statSync(f).size > 2 * 1024 * 1024) fs.renameSync(f, f + ".1"); } catch {}
     fs.appendFileSync(f, JSON.stringify({ at: new Date().toISOString(), pid: process.pid, ...rec }) + "\n");
   } catch {}
@@ -59,7 +62,19 @@ export const stats = {
   turnJudgeErrors: 0,
 };
 
-const thinkingOf = (msg: any) => (msg?.content || []).filter((c: any) => c?.type === "thinking").map((c: any) => c.thinking || "").join("\n");
+// 单遍拼接：原来 filter→map→join 会为每轮分配两个中间数组，而思考文本常常是几十 KB。
+// 结果不变（顺序、分隔符、缺 thinking 字段按空串计），只是少两次全量复制。
+const thinkingOf = (msg: any) => {
+  const content = msg?.content;
+  if (!Array.isArray(content)) return "";
+  let out = "";
+  for (const c of content) {
+    if (c?.type !== "thinking") continue;
+    if (out !== "") out += "\n";
+    out += c.thinking || "";
+  }
+  return out;
+};
 
 const pluginDir = path.join(import.meta.dirname, "..");
 
