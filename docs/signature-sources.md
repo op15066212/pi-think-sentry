@@ -5,9 +5,9 @@
 ## 来源
 
 - Pi 会话格式：context_edit 只影响未来上下文；最新改写生效，null 表示隐藏，不改原消息元数据。
-- 出处：Pi 仓库 `packages/coding-agent/docs/session-format.md`（提交 b9aae359）。
+- 出处：Pi 仓库的 `packages/coding-agent/docs/session-format.md`。本机同一份文档在 `C:/Users/15066212pp/AppData/Roaming/npm/node_modules/@earendil-works/pi-coding-agent/docs/session-format.md`。
 - [fast-check](https://github.com/dubzzz/fast-check)：MIT，开发版本 `4.11.0`；用 Context7（文档检索服务）核对该版本的 `seed`、`numRuns` 与反例缩减接口。
-- 签名策略的唯一编辑出处：session-doctor 的 `bin/lib/signature-policy.mjs`；本仓保存可独立部署的副本，用 `SHA-256` 摘要核对。
+- 签名策略的唯一编辑出处：会话医生的 `bin/lib/signature-policy.mjs`。本仓的副本在 `src/vendor/signature-policy.mjs`，用 `SHA-256` 摘要核对。
 
 同步要在两个仓库相邻的布局下运行：
 
@@ -19,7 +19,7 @@ node --experimental-strip-types --test test/signatureSafety.test.ts test/signatu
 
 三条期望都是 rc=0。最后一条用已安装宿主的 buildSessionProjection 再算一次；没有宿主就明确显示跳过。
 
-可用 `PI_HOST_ENTRY` 指定宿主 `dist/index.js`，不把跳过报成已验证。
+可用 `PI_HOST_ENTRY` 指定宿主入口文件，不把跳过报成已验证。
 
 ## 安全条件
 

@@ -93,7 +93,7 @@
 
 | # | 命题 | 怎么验（命令 → 期望） | 第二入口 | 反例 |
 | --- | --- | --- | --- | --- |
-| S1 | 本文件的键与 `DEFAULTS` 一致 | `npm test` 的 `config.test.ts` 键比对 → rc=0 | `grep -oE '^  [a-z]+:' src/defaults.ts` 与本文模块标题逐条对 | 文档列了已删的 `inline` 模块 |
+| S1 | 本文件的键与 `DEFAULTS` 一致 | `npm test` 的 `test/config.test.ts` 键比对 → rc=0 | `grep -oE '^  [a-z]+:' src/defaults.ts` 与本文模块标题逐条对 | 文档列了已删的 `inline` 模块 |
 | S2 | 某模块关掉后不再动手 | 设 `dup.on=false` → `npm test` → rc=0 | 同一份输入在开与关下结论相反 | 关掉了还判红 |
 | S3 | `strip.min` 不是独立门槛 | 设 `strip.min=1`、`dup.min=4` → 只删检查认定的行 | 与 `judges.ts` 的 strip 分支同结论 | 以为设小就能多删 |
 | S4 | 改配置不用重启 | 改文件 → 下一次会话开始即生效 | 同进程里再起一轮，行为已变 | 改完没反应就报 bug |
