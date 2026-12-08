@@ -1,10 +1,10 @@
 # 规则变更审计
 
+本文件只写当前成立的判定条件：不放过程记录，不放日期，也不放走过的弯路。
+
 ## 运行依赖与开发工具分开
 
-原错误：`scripts/check-runtime-deps.mjs` 把 fast-check 这类测试库也当运行依赖禁掉。
-
-现约束：运行依赖不得缺部署载荷；开发面允许已核验的 fast-check。
+约束：运行依赖不得缺部署载荷；开发面允许已核验的 fast-check。`scripts/check-runtime-deps.mjs` 按 dependencyKind 分开判，测试库只允许出现在 devDependencies。
 
 - 证明项：`node scripts/check-runtime-deps.mjs --selftest`，期望 rc=0。
 - 第二入口：`node scripts/check-runtime-deps.mjs` 与 `npm run verify`，期望都是 0。
@@ -12,7 +12,7 @@
 
 ## 签名清理的完成条件
 
-原错误：用增量位置代替保存结果，且从原消息生成替换。现按最后生效内容计算，null 不恢复；只有已保存的记录才影响下一次结果。未知协议与模型保留签名。
+约束：按最后生效内容计算替换，不用增量位置。null 不恢复；只有已保存的记录才影响下一次结果。未知协议与模型保留签名。
 
 证明项：`node --experimental-strip-types --test test/signatureSafety.test.ts test/signatureBoundary.test.ts test/hostProjection.test.ts`，期望 rc=0。
 
@@ -39,6 +39,6 @@
 命题：本文件写的判定规则有可计算的模型，与代码同构的那一层由定理固定，不靠读注释相信。
 
 - 证明项：`cd C:/Users/15066212pp/.pi/agent/formal && lake build` → 期望 rc=0。
-- 模型：`formal/Formal/Dup.lean`；定理：red_empty、red_at_min、red_below。
+- 模型：`~/.pi/agent/formal/Formal/Dup.lean`；定理：red_empty、red_at_min、red_below。
 - 反例：把阈值比较改成相反方向、或换一种计数办法，对应定理不再成立，文件内已列出。
 - 边界：形式化覆盖判定模型（计数、阈值、容斥），不覆盖整仓语义；实现与模型的一致性由本仓测试与总检查支撑。模型文件在 `~/.pi/agent/formal/Formal/`，模块名与定理名可在盘上核对。
