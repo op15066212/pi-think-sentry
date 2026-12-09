@@ -13,6 +13,7 @@ import intercept, { SAY_BLOCK, SAY_LANG } from "./features/intercept.ts";
 import { planSignatureCleanup } from "./algo/signature.ts";
 import { canCleanSignature } from "./vendor/signature-policy.mjs";
 import { branchEntries } from "./algo/branch.ts";
+import { answerSet, runStages, STAGE } from "./three-layer.ts";
 
 export { SAY_BLOCK, SAY_LANG };
 
@@ -348,38 +349,49 @@ export default async function installGuard(pi: ExtensionAPI) {
     return "";
   };
 
+  // 三段分开写：观察（取思考原文）→ 裁决（judgeThinking + answerSet）→ 行动（返回 block）。
+  // 形状来自 src/three-layer.ts；规则仍在本文件，所以改规则只改这里。
   pi.on("tool_call", async (_event: ToolCallEvent, ctx: ExtensionContext) => {
     const c = refresh();
     syncBinding(ctx, c);
     if (!c.intercept.on) return undefined;
 
-    const all: any[] = branchEntries(ctx);
-    const think = lastAssistantThinking(all);
-    // 没有思考可判就放行。空 thinking 是「思考已输出完、现在在出工具调用」，不是判决。
-    if (!think.trim()) return undefined;
+    const stages = {
+      [STAGE.OBSERVE]: () => ({ think: lastAssistantThinking(branchEntries(ctx) as any[]) }),
+      [STAGE.DECIDE]: (st: any) => {
+        // 空 thinking 是「思考已输出完、现在在出工具调用」，不是判决，直接放行。
+        if (!st.think.trim()) return { judged: null, verdict: { verdict: "allowed", blockedBy: [], why: "没有可判的思考" } };
+        let judged: any = null;
+        try {
+          judged = judgeThinking(st.think, jcfg);
+        } catch (e: any) {
+          stats.judgeErrors++;
+          trace("hook", { h: "tool_call", phase: "error", why: String(e?.message || e) });
+          return { judged: null, verdict: { verdict: "allowed", blockedBy: [], why: "判据抛错，放行并计数" } };
+        }
+        return {
+          judged,
+          verdict: answerSet(judged, [
+            { id: "thinking-red", when: (x: any) => !!x && x.kind !== "none", why: "思考命中退化规则" },
+          ]),
+        };
+      },
+      [STAGE.ACT]: (st: any) => {
+        const red = !!(st.judged && st.judged.kind !== "none");
+        if (red) { stats.red++; stats.redCalls++; }
+        trace("hook", { h: "tool_call", kind: st.judged?.kind ?? null, len: st.think.length });
+        return { red, reason: intercept.reason(st.judged, c.intercept.on) };
+      },
+      [STAGE.REVIEW]: (st: any) => ({ blocked: !!st.reason }),
+    };
 
-    let v: any = null;
-    try {
-      v = judgeThinking(think, jcfg);
-    } catch (e: any) {
-      // 判据抛了就放行，但计数必须涨：非零说明有调用根本没判——
-      // 「判了但干净」与「没判」必须能分开，否则这个数没有意义。
-      stats.judgeErrors++;
-      trace("hook", { h: "tool_call", phase: "error", why: String(e?.message || e) });
-      return undefined;
-    }
-
-    const red = !!(v && v.kind !== "none");
-    if (red) { stats.red++; stats.redCalls++; }
-    trace("hook", { h: "tool_call", kind: v?.kind ?? null, len: think.length });
-
-    const reason = intercept.reason(v, c.intercept.on);
-    if (!reason) { if (red) writeState(); return undefined; }
+    const { state } = runStages(stages, {});
+    if (!state.blocked) { if (state.red) writeState(); return undefined; }
 
     stats.blocked++;
     writeState();
-    ledger({ v: VERSION, ev: "block", len: think.length, kind: v?.kind ?? null, reps: v?.ev?.reps ?? null, blk: v?.ev?.blk ?? null });
-    return { block: true, reason };
+    ledger({ v: VERSION, ev: "block", len: state.think.length, kind: state.judged?.kind ?? null, reps: state.judged?.ev?.reps ?? null, blk: state.judged?.ev?.blk ?? null });
+    return { block: true, reason: state.reason };
   });
 
   pi.registerCommand?.("think-sentry", {
