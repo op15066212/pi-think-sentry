@@ -6,6 +6,12 @@
 - 机器判据：`npm run verify`（= `npm test` + 指纹自检 + 总闸 `scripts/gate.mjs`）
 - 能改哪里：这个仓内的文件；跨仓改动要先说明那是另一个 ownership。
 
+## 执行层：三层骨架
+
+`tool_call` 钩子按三层骨架摆（`src/three-layer.ts`）：观察取最后一条思考、裁决 `judgeThinking` 再走 `answerSet`、行动返回 block、复核写回执。
+
+骨架的唯一编辑出处是 `C:/Users/15066212pp/projects/three-layer/three-layer.mjs`；改一处不同步，`node scripts/check-three-layer.mjs` 就红。
+
 ## 改之前
 
 - 先跑上面那条，拿到当前 rc；改完同一条必须还是 0。
