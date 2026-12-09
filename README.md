@@ -54,6 +54,17 @@
 
 `src/judges.ts` 给投票行分类并出判决，`src/verdict.ts` 定义判决的形状，`src/config.ts` 读配置，`src/sentences.ts` 切句并识别内部标记。跳过清单非空时才建 Set；行号始终是原文位置。
 
+## 执行层：这三层骨架
+
+`tool_call` 钩子按三层骨架摆（`src/three-layer.ts`，唯一编辑出处是 `C:/Users/15066212pp/projects/three-layer/three-layer.mjs`）：
+
+- 观察：取当前分支里最后一条 assistant 的思考原文。
+- 裁决：`judgeThinking` 出判决，再过 `answerSet`；默认放行，只有「思考命中退化规则」这一条阻断。
+- 行动：返回 `block` 与理由；命中但被放行的，把计数落一次状态。
+- 复核：拒绝时写回执与计数。
+
+怎么验：跑 `node scripts/check-three-layer.mjs`，它比三处骨架是否一致；改一处不同步就红。
+
 ## 元理论与签核
 
 - 依赖类型理论：每条规则要有命题、证明项（命令加期望退出码）、反例、消去办法。
