@@ -65,6 +65,8 @@
 
 怎么验：跑 `node scripts/check-three-layer.mjs`，它比三处骨架是否一致；改一处不同步就红。
 
+许愿本身是元理论加元要求，不可退让：骨架里标 `meta: true` 的愿望不受预算与冲突约束，缺证伪条件时进 `pending` 留档而不被撤回。判据 `node --test projects/three-layer/meta-wish.test.mjs` 期望 4 条全过。
+
 ## 元理论与签核
 
 - 依赖类型理论：每条规则要有命题、证明项（命令加期望退出码）、反例、消去办法。
