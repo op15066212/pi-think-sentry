@@ -1,4 +1,4 @@
-# 签核 · 依赖类型理论作为唯一元理论
+# 签核 · 宪法（可废止推理 + 直觉主义）+ 执行层
 
 - 元理论写在 `README.md`。
 - 检查能跑：`node verify-dtt.mjs` 返回 0。
@@ -11,7 +11,7 @@
 | 怎么验 | `node verify-dtt.mjs` → 期望 rc=0 |
 | 坏样本 | `node verify-dtt.mjs --selftest` → 期望 5/5 全红 |
 | 指纹一致 | `node scripts/check-dtt-fingerprint.mjs` → 期望 rc=0；本表那行与现值不同就红 |
-| 指纹 | `887d7d0c7eb1deba2b2ea937ec075948795ad65a038fe46256b282938c83379c` |
+| 指纹 | `40dc181c557762984afb1d0ba3a88e40028cff4545b9ed0d7f35e9926dbe6b11` |
 | 既有测试 | `npm test` |
 | sorry | 无 |
 
