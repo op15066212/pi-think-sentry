@@ -11,7 +11,7 @@ export interface Falsifier {
 }
 
 export interface Wish {
-  /** 元愿望：宪法与元要求本身，预算与冲突规则管不到它。 */
+  /** 元愿望：保留在议程上的原要求，不豁免预算或冲突。 */
   meta?: boolean;
   id: string;
   goal?: string;
@@ -63,19 +63,25 @@ export function commit(wishes: Wish[], { budget = Infinity }: { budget?: number 
   const committed: Wish[] = [];
   const retracted: { id: string; why: string }[] = [];
   const pending: { id: string; why: string }[] = [];
-  const order = [...wishes].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || (a.id < b.id ? -1 : 1));
-  for (const w of order) {
-    if (w.meta === true) {
-      if (hasWitness(w.falsifier)) committed.push(w);
-      else pending.push({ id: w.id, why: '元愿望没有证伪条件，留在议程上' });
-      continue;
+  const order = [...wishes].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id));
+  const eligible = order.filter((w) => {
+    const why = !hasWitness(w.falsifier) ? '没有证伪条件' : (w.cost ?? 0) > budget ? '超过预算' : '';
+    if (!why) return true;
+    (w.meta === true ? pending : retracted).push({ id: w.id, why });
+    return false;
+  });
+  for (const w of eligible) {
+    const rivals = eligible.filter((x) => x.id !== w.id &&
+      ((x.conflicts ?? []).includes(w.id) || (w.conflicts ?? []).includes(x.id)));
+    if (rivals.some((x) => (x.priority ?? 0) === (w.priority ?? 0))) {
+      pending.push({ id: w.id, why: '同级冲突未裁决' });
+    } else if (rivals.some((x) => (x.priority ?? 0) > (w.priority ?? 0))) {
+      (w.meta === true ? pending : retracted).push({ id: w.id, why: '有更高优先级的冲突路线' });
+    } else if (committed.length) {
+      pending.push({ id: w.id, why: '本次只执行一项；原要求仍保留' });
+    } else {
+      committed.push(w);
     }
-    if (!hasWitness(w.falsifier)) { retracted.push({ id: w.id, why: '没有证伪条件' }); continue; }
-    if ((w.cost ?? 0) > budget) { retracted.push({ id: w.id, why: '成本 ' + w.cost + ' 超过预算 ' + budget }); continue; }
-    const c = w.conflicts ?? [];
-    const clash = committed.find((x) => (x.conflicts ?? []).includes(w.id) || c.includes(x.id));
-    if (clash) { retracted.push({ id: w.id, why: '与已承诺的 ' + clash.id + ' 冲突' }); continue; }
-    committed.push(w);
   }
   return { committed, retracted, pending };
 }
