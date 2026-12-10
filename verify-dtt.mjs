@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// verify-dtt.mjs —— 判 README.md 的元理论节是否把宪法（可废止推理 + 直觉主义）当最高准则。
+// verify-dtt.mjs —— 判 README.md 的元理论节是否只讲可废止推理的四条主线（非单调、TMS、Dung、AGM）与三条铁律。
 // 一条规则就是一个类型：命题 · 引入（命令 + 期望 rc）· 反例（具体输入）· 消去（第二入口）。
 // rc: 0 成立｜1 有缺陷｜2 文档缺失
 import fs from "node:fs";
@@ -23,8 +23,8 @@ export function check(text) {
   if (head < 0) miss.push("缺「## 元理论」节：没有元理论，下面的表只是排字");
   else {
     const body = lines.slice(head, lines.findIndex((l, i) => i > head && /^##\s/.test(l)) < 0 ? lines.length : lines.findIndex((l, i) => i > head && /^##\s/.test(l))).join("\n");
-    for (const k of ["可废止推理", "直觉主义"]) if (!body.includes(k)) miss.push("元理论节没点名「" + k + "」");
-    for (const k of ["形成", "引入", "消去", "反例"]) if (!body.includes(k)) miss.push("元理论节没写「" + k + "」这一件");
+    for (const k of ["非单调", "TMS", "Dung", "AGM"]) if (!body.includes(k)) miss.push("元理论节没点名主线「" + k + "」");
+    for (const k of ["溯源", "回退", "修订史"]) if (!body.includes(k)) miss.push("元理论节没写铁律「" + k + "」");
   }
 
   // 二：每张带反例列的表，反例格逐行非空
