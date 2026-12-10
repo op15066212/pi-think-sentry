@@ -117,3 +117,19 @@ test("配置：合法值原样采纳", () => {
   assert.equal(c.on, true);
   assert.equal(c.keepTurns, 5);
 });
+
+test("keepTurns = Infinity：一条签名都不清（配置里的 null 落到这里）", () => {
+	const entries = [asst("a1"), asst("a2"), asst("a3")];
+	assert.deepEqual(planSignatureCleanup(entries, Infinity), [], "无穷应当等价于「全部保留」");
+});
+
+test("keepTurns 很大但有限：与无穷同结果", () => {
+	const entries = [asst("a1"), asst("a2")];
+	assert.deepEqual(planSignatureCleanup(entries, 1e9), []);
+});
+
+test("反例：keepTurns = 1 时必须清，证明上面两条不是恒绿", () => {
+	const entries = [asst("a1"), asst("a2"), asst("a3")];
+	const edits = planSignatureCleanup(entries, 1);
+	assert.deepEqual(edits.map((e) => e.targetId), ["a1", "a2"], "留最后一轮，前面两条该清");
+});

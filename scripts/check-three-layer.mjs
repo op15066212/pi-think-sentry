@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 三处骨架副本必须一致：projects/three-layer/three-layer.mjs 是唯一编辑出处。
+// 三处骨架副本必须一致：projects/pi-wish-three-layer/three-layer.mjs 是唯一编辑出处。
 // 逐字节副本一处（session-doctor），类型化副本两处（两个插件）。
 // 跑法：node scripts/check-three-layer.mjs            期望 rc=0
 //       node scripts/check-three-layer.mjs --selftest 喂坏输入必须被报出来；期望 rc=0
@@ -31,12 +31,12 @@ export function audit(src, exact, typed) {
   return bad;
 }
 
-const src = path.join(ROOT, 'three-layer', 'three-layer.mjs');
+const src = path.join(ROOT, 'pi-wish-three-layer', 'three-layer.mjs');
 const exact = [path.join(ROOT, 'session-doctor', 'bin', 'lib', 'three-layer.mjs')];
 const typed = [path.join(ROOT, 'pi-escape-guard', 'src', 'three-layer.ts'), path.join(REPO, 'src', 'three-layer.ts')];
 
 if (process.argv.includes('--selftest')) {
-  const miss = audit(path.join(ROOT, 'three-layer', 'no-such-file.mjs'), exact, typed);
+  const miss = audit(path.join(ROOT, 'pi-wish-three-layer', 'no-such-file.mjs'), exact, typed);
   const emptyTyped = audit(src, [], []);
   const ok = miss.length > 0 && emptyTyped.length === 0;
   console.log((ok ? 'PASS' : 'FAIL') + ' selftest：出处缺失被报出（' + miss.length + ' 条），空副本清单判绿');
