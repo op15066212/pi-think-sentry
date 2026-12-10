@@ -11,7 +11,7 @@
   "intercept": { "on": true },
   "dup":       { "on": true, "min": 4 },
   "lang":      { "on": false, "dir": "zh" },
-  "signature": { "on": true, "keepTurns": 30 },
+  "signature": { "on": true, "keepTurns": 300 },
   "strip":     { "on": true, "min": 4 },
   "binding":   { "allowGateway": false }
 }
@@ -56,7 +56,7 @@
 | 键 | 默认 | 什么时候改 |
 | --- | --- | --- |
 | `on` | `true` | 不想动历史条目时设 `false` |
-| `keepTurns` | `30` | 最近多少轮保留签名，更早的清掉。上限 300 |
+| `keepTurns` | `300` | 最近多少轮保留签名，更早的清掉。写 `null` 表示无穷：一条都不清 |
 
 `keepTurns` 数的是最少轮数：每一条 assistant 消息算一轮，不是一次对话往返。一次对话里可能有多个 assistant 消息（工具调用中间那些），按往返数会少算。
 

@@ -22,5 +22,4 @@
 
 - 先跑上面那条，拿到当前 rc；改完同一条必须还是 0。
 - 只跑好样本会绿的不算判据：带 `--selftest` 的必须一起跑（总闸已经这么做）。
-- 改 `README.md` 会让它的 sha256 变，`scripts/check-dtt-fingerprint.mjs` 会红。按 `node verify-dtt.mjs --fingerprint` 的新值更新 `SIGN-OFF-DTT.md` 后重签。
 - 配置默认值只有一处：`src/defaults.ts` 的 `DEFAULTS`。`SETTINGS.md` 与它不一致时以代码为准。
