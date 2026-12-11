@@ -15,7 +15,7 @@
   "strip":     { "on": true, "min": 4 },
   "binding":   { "allowGateway": false }
 }
-```
+```text
 
 这份全文取自 `src/defaults.ts` 的 `DEFAULTS`；两者不一致时以代码为准。
 
