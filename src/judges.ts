@@ -168,22 +168,48 @@ const countBoth = (s: string) => {
   }
   return { cjk, lat };
 };
+/** 这一行剥掉代码/标识符/路径/URL 之后还剩多少拉丁字母。
+ *
+ * 2026-12-11 用真实会话（数学组 0、bug 组 0，8981 条思考）量出来的：lang 判据误伤 24.2%（2176 条），
+ * 绝大多数是「**Confirming read-only file access**」这种动作小标题，或 `Skill: pi-lens` 这种引用行。
+ * 它们不是「用英文思考」，只是模型给当前动作打了个标签。剥掉标识符再看，误伤才降得下来。
+ */
+const latinAfterStrip = (t: string) => {
+  const s = t
+    .replace(/`[^`]*`/g, "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/[A-Za-z0-9_.-]+\.(md|ts|tsx|js|mjs|cjs|json|lean|py|rs|go|yml|yaml|txt)\b/gi, "")
+    .replace(/[A-Za-z_][\w-]*[./\\][\w./\\-]+/g, "")
+    .replace(/\*\*/g, "")
+    .replace(/[\s\-:|>#*+]/g, "");
+  return countBoth(s).lat;
+};
+
 function langOn(lines: Line[], cfg: JudgeCfg) {
   const dir = cfg.langDir;
   let keep = 0, off = 0;
   let sample: string | null = null;
   let badLine: number | null = null;
-  let cjk = 0, lat = 0;
+  let cjk = 0, lat = 0, skipped = 0;
   for (const line of lines) {
     const counts = countBoth(line.t);
     cjk += counts.cjk;
     lat += counts.lat;
     const target = dir === "en" ? counts.lat : counts.cjk;
+    // 代码/标识符/引用行不投票。但整段都被跳过时（单行纯英文句子剥离后字母很少），
+    // 不能因此得出「没有一句不是中文」—— 没有票不等于没有证据。
+    if (latinAfterStrip(line.t) <= 3) { skipped++; continue; }
     if (target > 0) keep++;
     else { off++; if (sample === null) sample = line.t; if (badLine === null) badLine = line.i + 1; }
   }
+  // 全被跳过：用未过滤的统计判，否者单行英文永远抓不到。
+  if (keep + off === 0) { for (const line of lines) { const c = countBoth(line.t); cjk += c.cjk; lat += c.lat; const tgt = dir === "en" ? c.lat : c.cjk; if (tgt > 0) keep++; else { off++; if (sample === null) sample = line.t; if (badLine === null) badLine = line.i + 1; } } }
   const ev = { cjk, lat, lines: off, dir, sample, line: badLine };
-  if (off > keep) return Verdict.parse({ kind: "retract", rule: "lang", ev });
+  // 单行、拉丁字母很少、且没有句末标点：那是动作标题（**Confirming read-only file access**），不是英文段落。
+  // 真实会话量出来的：这类占 lang 误伤的绝大多数。带句号的短句仍然判红 —— 那是句子，不是标签。
+  const joined = lines.map((l) => l.t).join(" ");
+  if (lines.length <= 1 && lat <= 60 && skipped === 0 && !/[.?!]/.test(joined)) return none("lang", ev);
+  if (off > keep && (off >= 2 || lines.length === 1)) return Verdict.parse({ kind: "retract", rule: "lang", ev });
   return none("lang", ev);
 }
 
