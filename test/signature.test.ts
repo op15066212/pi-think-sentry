@@ -102,17 +102,34 @@ test("stripOne 保留其它块原样（cache_control 之类不能被吃掉）", 
 test("配置：默认开，keepTurns=30", () => {
   const c = signature.configure(undefined);
   assert.equal(c.on, true);
-  assert.equal(c.keepTurns, 30);
+  assert.equal(c.keepTurns, 300);
 });
 
 test("配置：非法 keepTurns 必须抛，不静默兜底", () => {
   assert.throws(() => signature.configure({ keepTurns: -1 }), /非负整数/);
   assert.throws(() => signature.configure({ keepTurns: 1.5 }), /非负整数/);
-  assert.throws(() => signature.configure({ keepTurns: 301 }), /上限 300/);
+  assert.equal(signature.configure({ keepTurns: 301 }).keepTurns, 301, "上限已放开");
+  assert.equal(signature.configure({ keepTurns: null }).keepTurns, Infinity, "null 表示无穷");
 });
 
 test("配置：合法值原样采纳", () => {
   const c = signature.configure({ on: true, keepTurns: 5 });
   assert.equal(c.on, true);
   assert.equal(c.keepTurns, 5);
+});
+
+test("keepTurns = Infinity：一条签名都不清（配置里的 null 落到这里）", () => {
+	const entries = [asst("a1"), asst("a2"), asst("a3")];
+	assert.deepEqual(planSignatureCleanup(entries, Infinity), [], "无穷应当等价于「全部保留」");
+});
+
+test("keepTurns 很大但有限：与无穷同结果", () => {
+	const entries = [asst("a1"), asst("a2")];
+	assert.deepEqual(planSignatureCleanup(entries, 1e9), []);
+});
+
+test("反例：keepTurns = 1 时必须清，证明上面两条不是恒绿", () => {
+	const entries = [asst("a1"), asst("a2"), asst("a3")];
+	const edits = planSignatureCleanup(entries, 1);
+	assert.deepEqual(edits.map((e) => e.targetId), ["a1", "a2"], "留最后一轮，前面两条该清");
 });

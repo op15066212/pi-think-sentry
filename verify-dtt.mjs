@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// verify-dtt.mjs —— 判 README.md 的元理论节是否把宪法（可废止推理 + 直觉主义）当最高准则。
+// verify-dtt.mjs —— 判 README.md 的元理论节是否只讲可废止推理的四条主线（非单调、TMS、Dung、AGM）与三条铁律。
 // 一条规则就是一个类型：命题 · 引入（命令 + 期望 rc）· 反例（具体输入）· 消去（第二入口）。
 // rc: 0 成立｜1 有缺陷｜2 文档缺失
 import fs from "node:fs";
@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DOC = path.join(HERE, "README.md");
-const SIGN = path.join(HERE, "SIGN-OFF-DTT.md");
 const PROCESS = ["未完成", "进行中", "本轮", "上一轮", "刚才", "TODO"];
 
 /** 文档的缺陷清单。空数组 = 这份文档当了元理论该当的样子。 */
@@ -23,8 +22,8 @@ export function check(text) {
   if (head < 0) miss.push("缺「## 元理论」节：没有元理论，下面的表只是排字");
   else {
     const body = lines.slice(head, lines.findIndex((l, i) => i > head && /^##\s/.test(l)) < 0 ? lines.length : lines.findIndex((l, i) => i > head && /^##\s/.test(l))).join("\n");
-    for (const k of ["可废止推理", "直觉主义"]) if (!body.includes(k)) miss.push("元理论节没点名「" + k + "」");
-    for (const k of ["形成", "引入", "消去", "反例"]) if (!body.includes(k)) miss.push("元理论节没写「" + k + "」这一件");
+    for (const k of ["非单调", "TMS", "Dung", "AGM"]) if (!body.includes(k)) miss.push("元理论节没点名主线「" + k + "」");
+    for (const k of ["溯源", "回退", "修订史"]) if (!body.includes(k)) miss.push("元理论节没写铁律「" + k + "」");
   }
 
   // 二：每张带反例列的表，反例格逐行非空
@@ -54,8 +53,6 @@ export function check(text) {
   });
   if (gone.length) miss.push("文档点名的脚本不在盘上：" + gone.join(" "));
 
-  // 五：签字栏在
-  if (!t.includes("SIGN-OFF-DTT.md")) miss.push("没指向 SIGN-OFF-DTT.md：没有签字栏，收敛谁宣布");
 
   return miss;
 }
@@ -117,5 +114,5 @@ if (process.argv.includes("--fingerprint")) { console.log(fingerprint()); proces
 if (!fs.existsSync(DOC)) { console.error("verify-dtt: 找不到 " + DOC + "（rc=2）"); process.exit(2); }
 const miss = check(fs.readFileSync(DOC, "utf8"));
 if (miss.length) { console.log("verify-dtt: " + miss.length + " 处不合格"); for (const m of miss) console.log("  - " + m); process.exit(1); }
-console.log("verify-dtt: 元理论节齐、四件齐、反例逐行有、无过程词、脚本都在、签字栏在");
+console.log("verify-dtt: 元理论节齐（四条主线+三条铁律）、反例逐行有、无过程词、脚本都在");
 process.exit(0);

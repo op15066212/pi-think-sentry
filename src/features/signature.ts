@@ -27,13 +27,12 @@ export default {
     // 兜底值从 defaults.ts 取，不在这里再写一份字面量。
     const d = defaultsOf("signature");
     const on = asBool(d.on === true, r.on, "signature.on");
-    const keepTurns = Number(r.keepTurns === undefined ? d.keepTurns : r.keepTurns);
-    if (!Number.isInteger(keepTurns) || keepTurns < 0) {
-      throw new Error("signature.keepTurns 必须是非负整数，实际 " + String(r.keepTurns));
+    const rawKeep = r.keepTurns === undefined ? d.keepTurns : r.keepTurns;
+    // 无穷 = 一条都不清。JSON 没有 Infinity，所以用 null（也接受字符串 "Infinity"）。
+    const keepTurns = rawKeep === null || rawKeep === "Infinity" ? Infinity : Number(rawKeep);
+    if (keepTurns !== Infinity && (!Number.isInteger(keepTurns) || keepTurns < 0)) {
+      throw new Error("signature.keepTurns 必须是非负整数或 null（无穷），实际 " + String(rawKeep));
     }
-    // 上限 300（Ax4 有界）：再大的话每轮都要扫一遍几十条 entry 生成 context_edit，
-    // 而保留 300 轮以上的签名在实际使用里没有区别。
-    if (keepTurns > 300) throw new Error("signature.keepTurns 上限 300，实际 " + keepTurns);
     return { on, keepTurns };
   },
 };

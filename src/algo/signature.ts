@@ -14,7 +14,9 @@ export function planSignatureCleanup(entries: readonly Entry[], keepTurns: numbe
   const lastEdit = new Map<string, Entry>();
   for (const e of entries) if (e?.type === "context_edit" && typeof e.targetId === "string") lastEdit.set(e.targetId, e);
   const out: Edit[] = [];
-  const boundary = Math.max(0, assistants.length - Math.max(0, Math.floor(keepTurns)));
+  // 无穷 = 一条都不清：boundary 直接落到末尾。
+  const keep = Number.isFinite(keepTurns) ? Math.max(0, Math.floor(keepTurns)) : assistants.length;
+  const boundary = Math.max(0, assistants.length - keep);
   for (let i = 0; i < boundary; i++) {
     const e = assistants[i];
     if (!e.id || !canCleanSignature(e.message)) continue;
