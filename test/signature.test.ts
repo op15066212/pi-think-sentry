@@ -16,14 +16,23 @@ const asst = (id, sig = "reasoning_content", text = "t-" + id) => ({
 });
 const user = (id) => ({ id, type: "message", message: { role: "user", content: [{ type: "text", text: "u" }] } });
 
-test("保留最近 keepTurns 个：清掉前面 3 个 assistant", () => {
-  const entries = [asst("a1"), asst("a2"), asst("a3"), asst("a4"), asst("a5")];
+test("保留最近 keepTurns 个大轮：大轮 = 一条 user 消息，不是一条 assistant", () => {
+  // 2026-12-11 用户要求：轮次按大轮算。这里 4 个大轮（u1..u4），keepTurns=2 → 只保护 u3、u4 两轮，
+  // u3 之前的 a1、a2 都要清；u3 之后的 a3、a4 一条不动。
+  const entries = [user("u1"), asst("a1"), user("u2"), asst("a2"), user("u3"), asst("a3"), user("u4"), asst("a4")];
   const edits = planSignatureCleanup(entries, 2);
-  assert.deepEqual(edits.map((e) => e.targetId), ["a1", "a2", "a3"]);
+  assert.deepEqual(edits.map((e) => e.targetId), ["a1", "a2"]);
+});
+
+test("同一个大轮里的多条 assistant 一起算在大轮里，不会被拆开清", () => {
+  // u1 之后有 a1、a2 两条 assistant；keepTurns=1 只保护 u2 那一轮，所以 a1、a2 都清。
+  const entries = [user("u1"), asst("a1"), asst("a2"), user("u2"), asst("a3")];
+  const edits = planSignatureCleanup(entries, 1);
+  assert.deepEqual(edits.map((e) => e.targetId), ["a1", "a2"]);
 });
 
 test("keepTurns 大于总数：一条都不清", () => {
-  const entries = [asst("a1"), asst("a2")];
+  const entries = [user("u1"), asst("a1"), user("u2"), asst("a2")];
   assert.deepEqual(planSignatureCleanup(entries, 5), []);
 });
 
@@ -42,9 +51,9 @@ test("不丢 thinking 文本：只去掉 thinkingSignature 字段", () => {
 });
 
 test("非 assistant 与非 message 的 entry 一概不碰", () => {
-  const entries = [user("u1"), { id: "c1", type: "custom" }, asst("a1"), asst("a2")];
+  const entries = [user("u1"), { id: "c1", type: "custom" }, asst("a1"), asst("a2"), user("u2")];
   const edits = planSignatureCleanup(entries, 1);
-  assert.deepEqual(edits.map((e) => e.targetId), ["a1"]);
+  assert.deepEqual(edits.map((e) => e.targetId), ["a1", "a2"], "非 message/非 assistant 不产生 edit，但 assistant 两条都该清");
 });
 
 test("没有签名的 assistant 不产生 edit（不制造空补丁）", () => {
@@ -99,10 +108,10 @@ test("stripOne 保留其它块原样（cache_control 之类不能被吃掉）", 
   assert.equal("thinkingSignature" in out[0], false);
 });
 
-test("配置：默认开，keepTurns=30", () => {
+test("配置：默认开，keepTurns=3（大轮）", () => {
   const c = signature.configure(undefined);
   assert.equal(c.on, true);
-  assert.equal(c.keepTurns, 300);
+  assert.equal(c.keepTurns, 3);
 });
 
 test("配置：非法 keepTurns 必须抛，不静默兜底", () => {
@@ -129,7 +138,7 @@ test("keepTurns 很大但有限：与无穷同结果", () => {
 });
 
 test("反例：keepTurns = 1 时必须清，证明上面两条不是恒绿", () => {
-	const entries = [asst("a1"), asst("a2"), asst("a3")];
+	const entries = [user("u1"), asst("a1"), user("u2"), asst("a2"), user("u3"), asst("a3")];
 	const edits = planSignatureCleanup(entries, 1);
-	assert.deepEqual(edits.map((e) => e.targetId), ["a1", "a2"], "留最后一轮，前面两条该清");
+	assert.deepEqual(edits.map((e) => e.targetId), ["a1", "a2"], "只保护最后一个大轮，前面两条该清");
 });
