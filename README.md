@@ -58,7 +58,7 @@
 | `strip.on` | `true` | 判红后是否按行号删重复行 | 关掉后只拒绝调用，不改内容 |
 | `strip.min` | `4` | 允许删行的最小重复次数 | 低于它的重复只报不删 |
 | `signature.on` | `true` | 轮末清签名的开关 | 关掉后一个签名都不动 |
-| `signature.keepTurns` | `300` | 保留最近多少轮签名 | 写 `null` 表示无穷：一条都不清；无上限 |
+| `signature.keepTurns` | `3` | 保留最近多少个大轮的签名，每条用户消息开始一轮 | 写 `null` 表示无穷：一条都不清；无上限 |
 | `binding.allowGateway` | `true` | 是否允许网关型 provider | 关掉后只认直连 |
 
 字段写在 `src/defaults.ts`（唯一一处默认值）与各 `features/*.ts` 的 `configure`；非法值直接抛错，不静默兜底——配置写错要立刻看见。
