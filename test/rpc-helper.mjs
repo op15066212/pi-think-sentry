@@ -39,17 +39,39 @@ export function sendPrompt(child, message, delayMs = 2500) {
   setTimeout(() => child.stdin.write(JSON.stringify({ id: "p1", type: "prompt", message }) + "\n"), delayMs);
 }
 
-/** 等第一帧 response；响应后再留 8 秒收尾（trace 与事件常在响应之后才到）。 */
+/** 等到本次 prompt 的 agent_end，接收确认只更新状态。 */
 export function awaitResponse(child, s, timeoutMs = 90000) {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve("timeout"), timeoutMs);
-    child.stdout.on("data", () => {
-      if (!s.responded && s.stdout.includes('"type":"response"') && s.stdout.includes('"command":"prompt"')) {
-        s.responded = true;
-        setTimeout(() => { clearTimeout(timer); resolve("responded"); }, 8000);
+    let pending = s.stdout;
+    const finish = (result) => {
+      clearTimeout(timer);
+      child.stdout.off("data", onData);
+      child.off("exit", onExit);
+      resolve(result);
+    };
+    const consume = () => {
+      let end;
+      while ((end = pending.indexOf("\n")) >= 0) {
+        const line = pending.slice(0, end);
+        pending = pending.slice(end + 1);
+        let event;
+        try { event = JSON.parse(line); } catch { continue; }
+        if (event.type === "response" && event.command === "prompt") {
+          s.responded = event.success === true;
+          if (!s.responded) { finish("prompt-error"); return; }
+        }
+        if (event.type === "agent_end" && s.responded) {
+          finish("responded");
+          return;
+        }
       }
-    });
-    child.on("exit", (code) => { clearTimeout(timer); resolve("exit:" + code); });
+    };
+    const onData = (data) => { pending += data.toString(); consume(); };
+    const onExit = (code) => finish("exit:" + code);
+    const timer = setTimeout(() => finish("timeout"), timeoutMs);
+    child.stdout.on("data", onData);
+    child.once("exit", onExit);
+    consume();
   });
 }
 
