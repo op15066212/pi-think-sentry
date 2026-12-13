@@ -12,10 +12,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const CFG = path.join(os.tmpdir(), "curb-cmd-cfg-" + process.pid + ".json");
+const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'curb-cmd-'));
+test.after(() => fs.rmSync(sandbox, {recursive:true, force:true}));
+const CFG = path.join(sandbox, 'settings.json');
 process.env.CURB_CONFIG_FILE = CFG;
-process.env.CURB_STATE_FILE = path.join(os.tmpdir(), "curb-cmd-state-" + process.pid + ".json");
-try { fs.rmSync(CFG, { force: true }); } catch {}
+process.env.CURB_STATE_FILE = path.join(sandbox, 'state.json');
 
 const { default: installGuard } = await import("../src/index.ts");
 
@@ -57,4 +58,15 @@ test("合法值：写进去，通知与磁盘一致", async () => {
   assert.equal(read().dup.min, 5);
   await cmd.handler("dup off", commandContext(pi.notices));
   assert.equal(read().dup.on, false, "两段式开关仍要工作");
+});
+
+test('状态输出使用一致的版本快照', async () => {
+  const pi = fakePi();
+  await installGuard(pi);
+  const cmd = pi.commands['think-sentry'];
+  await cmd.handler('json', commandContext(pi.notices));
+  const { code } = JSON.parse(pi.notices.at(-1) ?? '{}');
+  assert.equal(code.stale, code.loaded !== code.onDisk);
+  await cmd.handler('', commandContext(pi.notices));
+  assert.match(pi.notices.at(-1) ?? '', /capture/);
 });

@@ -150,15 +150,7 @@ const applyCfg = (c: any) => {
   });
   return c;
 };
-// 2026-11-27 删掉三个死状态：lastThink / lastV / lastRedThink。
-// 它们来自 2026-11-22 那一版（每帧预判、tool_call 时查 lastV）。
-// 判据改成 tool_call 现场判之后，本文件第 318 行附近的注释已经写着「原来那一堆
-// lastThink / lastV / redFrames / sawRed 都没了」——注释说删了，变量还在，而且没人发现：
-//   lastThink     只在声明处 = ""，从不写非空  → 恒空
-//   lastV         只在 if (lastThink) 里写     → 那个分支永不执行，恒 null
-//   lastRedThink  只在声明处 = ""              → 恒空
-// 发现它的是一条新判据（check-rules-coverage 的 staleModuleState）：
-// 模块级 let 若除声明处没有任何赋值，它就恒等于初值——那要么是死状态，要么该写 const。
+// 工具调用只在配置时间戳变化后重读。状态命令直接读取最新配置。
 const refresh = () => {
   const m = statStamp();
   if (m === cfgStamp && cfg) return cfg;
@@ -261,7 +253,6 @@ export const statusLines = () => {
 
 const runCommand = (args: any) => {
   const a = String(args || "").trim();
-  const c = readConfig();
   if (!a) {
     // 把「配置文件读坏了」直接放进输出：人改坏了得能看见，不然插件只是安静地用默认值跑。
     // rejected 同理：门槛给了值但不合法时会被静默兜底，这里把次数摆出来。
@@ -271,11 +262,12 @@ const runCommand = (args: any) => {
     // 要机读就加参数：/think-sentry json
     return statusLines().join(String.fromCharCode(10));
   }
+  const c = readConfig();
   if (a === "json") {
-    const stale2 = LOADED_STAMP !== codeStamp();
+    const onDisk = codeStamp();
     return JSON.stringify({
       capture: bindingLabel(binding),
-      code: { loaded: LOADED_STAMP, onDisk: codeStamp(), stale: stale2 },
+      code: { loaded: LOADED_STAMP, onDisk, stale: LOADED_STAMP !== onDisk },
       ...stats, lang: c.lang.dir, config: c, file: configFile(),
       problem: readProblem(), rejects: rejectsOf(),
     });
