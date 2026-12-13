@@ -142,3 +142,11 @@ test("反例：keepTurns = 1 时必须清，证明上面两条不是恒绿", () 
 	const edits = planSignatureCleanup(entries, 1);
 	assert.deepEqual(edits.map((e) => e.targetId), ["a1", "a2"], "只保护最后一个大轮，前面两条该清");
 });
+test('轮数不做隐式转换，重复下标不误删下一行', async () => {
+  for (const keepTurns of [false, '', [], '0', true, Number.MAX_SAFE_INTEGER + 1]) assert.throws(() => signature.configure({keepTurns}));
+  assert.equal(signature.configure({keepTurns:0}).keepTurns,0);
+  assert.equal(signature.configure({keepTurns:null}).keepTurns,Infinity);
+  const {stripDupLines}=await import('../src/cut.ts');
+  const nl=String.fromCharCode(10);
+  assert.equal(stripDupLines(['A','B','C'].join(nl),[1,1]),'A'+nl+'C');
+});

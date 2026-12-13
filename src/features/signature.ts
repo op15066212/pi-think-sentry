@@ -29,9 +29,9 @@ export default {
     const on = asBool(d.on === true, r.on, "signature.on");
     const rawKeep = r.keepTurns === undefined ? d.keepTurns : r.keepTurns;
     // 无穷 = 一条都不清。JSON 没有 Infinity，所以用 null（也接受字符串 "Infinity"）。
-    const keepTurns = rawKeep === null || rawKeep === "Infinity" ? Infinity : Number(rawKeep);
-    if (keepTurns !== Infinity && (!Number.isInteger(keepTurns) || keepTurns < 0)) {
-      throw new Error("signature.keepTurns 必须是非负整数或 null（无穷），实际 " + String(rawKeep));
+    const keepTurns = rawKeep === null || rawKeep === "Infinity" ? Infinity : rawKeep;
+    if (keepTurns !== Infinity && (!Number.isSafeInteger(keepTurns) || keepTurns < 0)) {
+      throw new Error("signature.keepTurns 必须是非负整数或 null（无穷）");
     }
     return { on, keepTurns };
   },
