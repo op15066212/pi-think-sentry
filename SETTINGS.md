@@ -1,105 +1,46 @@
-# 设置
+# 检查生效配置
 
-**一个文件：插件目录下的 `settings.json`。首次启动自动生成，之后不再覆盖。**
+在 Pi 输入 `/think-sentry json`，先看实际文件位置、读取问题及被拒的值。默认读插件根目录的 [settings.json](settings.json)，也可用 `CURB_CONFIG_FILE` 指向单独文件。编辑保存后，下一次工具调用或轮结束时会检查配置变化。
 
-改完后下一次工具调用或轮结束时会重新读并生效，不用重启 pi。旧格式字符串 `"zh"` / `"en"` 是显式配置，仍视为开启；新配置默认 `lang.on: false`。
+## 文件和默认值不是一回事
 
-## 全文
+下表列出[代码默认值](src/defaults.ts)。仓库随附文件将 `binding.allowGateway` 设为 true，其余默认项相同。不要把允许网关理解为允许清理所有模型的签名。
+
+需要从内置默认值开始时，可复制以下完整配置。已有配置先备份。
 
 ```json
 {
   "intercept": { "on": true },
-  "dup":       { "on": true, "min": 4 },
-  "lang":      { "on": false, "dir": "zh" },
+  "dup": { "on": true, "min": 4 },
+  "lang": { "on": false, "dir": "zh" },
   "signature": { "on": true, "keepTurns": 3 },
-  "strip":     { "on": true, "min": 4 },
-  "binding":   { "allowGateway": false }
+  "strip": { "on": true, "min": 4 },
+  "binding": { "allowGateway": false }
 }
-```text
-
-这份全文取自 `src/defaults.ts` 的 `DEFAULTS`；两者不一致时以代码为准。
-
-命令：`/think-sentry` 看全部状态；`/think-sentry dup min 5` 改一个值。写不认识的键会被拒绝并说明，不会静默兜底。
-
-## 六个模块
-
-### intercept · 拦不拦
-
-| 键 | 默认 | 什么时候改 |
-| --- | --- | --- |
-| `on` | `true` | 只想看判决、不想让它挡工具调用时设 `false` |
-
-判到不合格就挡住本次工具调用，并附一句为什么。没有别的参数。
-
-### dup · 同一行重复
-
-| 键 | 默认 | 什么时候改 |
-| --- | --- | --- |
-| `on` | `true` | 关掉后同一条重复行不再判红 |
-| `min` | `4` | 同一行出现几次算反复念。整块短、句式机械的对话把它调高；要更严就调低 |
-
-为什么是 4 不是 3：这是一个取值，落在标记（3 次）与最坏情形（7 次）之间。取 3 会让「三行以内重复」也叫反复念，定义更严，容易误判。
-
-4 取在标记（3 次）与病例（7 次）之间。代价是「只有三行 `做。`」的空转会漏判。
-
-### lang · 语言
-
-| 键 | 默认 | 什么时候改 |
-| --- | --- | --- |
-| `on` | `false` | 默认不判语言；需要语言守护时设 `true` |
-| `dir` | `"zh"` | 目标语言。写 `"en"` 时判的方向整个反过来 |
-
-先剥掉围栏、行内代码、公式、链接、盘符路径，再比较两种语言的行数。
-
-### signature · 清签名
-
-| 键 | 默认 | 什么时候改 |
-| --- | --- | --- |
-| `on` | `true` | 不想动历史条目时设 `false` |
-| `keepTurns` | `3` | 最近多少个大轮保留签名，更早的清掉。写 `null` 表示无穷：一条都不清 |
-
-`keepTurns` 默认是 **3 个大轮**。每条 user 消息开始一轮，同轮的多次助手回复和工具调用一起算，工具调用次数不会提前触发签名清理。
-
-清理发生在轮结束时，改的是历史条目的内容，不动当前这次。
-
-### strip · 删重复行
-
-| 键 | 默认 | 什么时候改 |
-| --- | --- | --- |
-| `on` | `true` | 只想要判决、不要删行时设 `false` |
-| `min` | `4` | 删行自己的门槛。设得比 `dup.min` 小不生效：检查没认定的行没有依据删 |
-
-`strip` 自己不判，只用检查已经算好的行号，从后往前删，下标不会串。
-
-`strip.min` 大于 `dup.min` 时会出现「判红了但删不了」：看着在管，一次都没处置。这种跨字段的错单个键查不出来，所以读配置时会单独报出来。
-
-### binding · 模型绑定
-
-| 键 | 默认 | 什么时候改 |
-| --- | --- | --- |
-| `allowGateway` | `false` | 走网关代理、拿不到真实 provider 名时设 `true` |
-
-没有 `on`：它不由人开关，由 provider 与 api 名字自动判定。anthropic / bedrock 系一律 `capture: false`：它们不暴露 thinking，抓也抓不到。
-
-对它们硬开会得到一个永远抓不到东西的插件，看起来像「模型不思考」。
-
-## 怎么验证这些设置
-
-每条配置都要能验。填错了不报错的配置等于没有配置。
-
-- 改完文件，下一次相关调用就生效，不必重启。
-- 写不认识的键会被拒绝，并说明哪个键不认识。
-- 跨字段的错（删行门槛大于判红门槛）单独报出来，不混在一句里。
-
-| # | 命题 | 怎么验（命令 → 期望） | 第二入口 | 反例 |
-| --- | --- | --- | --- | --- |
-| S1 | 本文件的键与 `DEFAULTS` 一致 | `npm test` 的 `test/config.test.ts` 键比对 → rc=0 | `grep -oE '^  [a-z]+:' src/defaults.ts` 与本文模块标题逐条对 | 文档列了已删的 `inline` 模块 |
-| S2 | 某模块关掉后不再动手 | 设 `dup.on=false` → `npm test` → rc=0 | 同一份输入在开与关下结论相反 | 关掉了还判红 |
-| S3 | `strip.min` 不是独立门槛 | 设 `strip.min=1`、`dup.min=4` → 只删检查认定的行 | 与 `judges.ts` 的 strip 分支同结论 | 以为设小就能多删 |
-| S4 | 改配置不用重启 | 改文件 → 下一次会话开始即生效 | 同进程里再起一轮，行为已变 | 改完没反应就报 bug |
-| S5 | `strip.min > dup.min` 会被报出来 | 设成 5 / 3 → `/think-sentry` 输出里有 `strip-gt-dup` | 读 `readConfig` 的跨字段检查 | 判红了却一次都没删，没人发现 |
-
-```bash
-npm test
-node scripts/check-doc-accuracy.mjs
 ```
+
+| 设置 | 内置值 | 用途 |
+| --- | --- | --- |
+| `intercept.on` | true | 是否在工具调用前检查并拦截。 |
+| `dup.on` | true | 检查重复行。 |
+| `dup.min` | 4 | 同一有效行达到几次算重复。 |
+| `lang.on` | false | 是否检查语言。旧格式直接写语言字符串表示开启。 |
+| `lang.dir` | zh | 中文用 zh，英文用 en。检查的是表面特征，不是翻译质量。 |
+| `signature.on` | true | 在兼容的模型和协议下清理旧签名。 |
+| `signature.keepTurns` | 3 | 按用户消息划分大轮。0 不保护最近轮次；null 表示全部保留。 |
+| `binding.allowGateway` | false | 未知网关是否允许进入后续兼容性检查。 |
+| `strip.on` | true | 删行模块配置，不代表当前工具调用入口会改写正文。 |
+| `strip.min` | 4 | 删行模块的门槛；高于重复阈值且两者开启时会报告 strip-gt-dup。 |
+
+## 常用命令
+
+- 查看单项：`/think-sentry dup`。
+- 开启语言检查：`/think-sentry lang dir zh`，再执行 `/think-sentry lang on`。关闭用 `/think-sentry lang off`。
+- 保护最近五个用户大轮：`/think-sentry signature keepTurns 5`。这不是五次工具调用。
+- 只关拦截：`/think-sentry intercept off`。恢复用 `/think-sentry intercept on`。开关命令后不加 true 或 false。
+
+## 数据位置
+
+`CURB_STATE_FILE` 指定状态文件，`PI_THINK_SENTRY_LEDGER` 指定拦截记录。默认分别在插件目录的 state.json 和 ledger 子目录中。配置、状态和记录是三种文件，删除记录不会改设置。共享诊断信息前请移除原始文本、路径及会话标识。
+
+[返回使用说明](README.md)
