@@ -8,7 +8,7 @@ import { MODULES, readConfig, writeConfig, configFile, ensureConfig, readProblem
 import { validThreshold, MIN_FLOOR } from "./threshold.ts";
 import { TRUE_WORDS, FALSE_WORDS, rejectsOf, validUnit } from "./values.ts";
 import { detectBinding, label as bindingLabel, type Binding } from "./features/binding.ts";
-import { judgeThinking, judgeCfg, type JudgeCfg } from "./judges.ts";
+import { perMessageJudge, judgeCfg, type JudgeCfg } from "./judges.ts";
 import intercept, { SAY_BLOCK, SAY_LANG } from "./features/intercept.ts";
 import { planSignatureCleanup } from "./algo/signature.ts";
 import { canCleanSignature } from "./vendor/signature-policy.mjs";
@@ -333,12 +333,13 @@ export default async function installGuard(pi: ExtensionAPI) {
 
 
   /** 会话历史里最后一条 assistant 消息的 thinking 原文。 */
-  const lastAssistantThinking = (entries: any[]): string => {
+  const judgeMessage = perMessageJudge();
+  const lastAssistantThinking = (entries: any[]) => {
     for (let i = entries.length - 1; i >= 0; i--) {
       const e = entries[i];
-      if (e?.type === "message" && e?.message?.role === "assistant") return thinkingOf(e.message);
+      if (e?.type === "message" && e?.message?.role === "assistant") return { message: e.message, think: thinkingOf(e.message) };
     }
-    return "";
+    return { message: null, think: "" };
   };
 
   // 三段分开写：观察（取思考原文）→ 裁决（judgeThinking + answerSet）→ 行动（返回 block）。
@@ -349,13 +350,13 @@ export default async function installGuard(pi: ExtensionAPI) {
     if (!c.intercept.on) return undefined;
 
     const stages = {
-      [STAGE.OBSERVE]: () => ({ think: lastAssistantThinking(branchEntries(ctx) as any[]) }),
+      [STAGE.OBSERVE]: () => lastAssistantThinking(branchEntries(ctx) as any[]),
       [STAGE.DECIDE]: (st: any) => {
         // 空 thinking 是「思考已输出完、现在在出工具调用」，不是判决，直接放行。
         if (!st.think.trim()) return { judged: null, verdict: { verdict: "allowed", blockedBy: [], why: "没有可判的思考" } };
         let judged: any = null;
         try {
-          judged = judgeThinking(st.think, jcfg);
+          judged = judgeMessage(st.message, st.think, jcfg);
         } catch (e: any) {
           stats.judgeErrors++;
           trace("hook", { h: "tool_call", phase: "error", why: String(e?.message || e) });

@@ -47,3 +47,15 @@ test("ctx 缺 sessionManager 时给空数组，不抛", () => {
 	assert.deepEqual(branchEntries({}), []);
 	assert.deepEqual(branchEntries(undefined), []);
 });
+
+import { perMessageJudge, judgeCfg, judgeThinking } from '../src/judges.ts';
+test('同消息只算一次；文本变化、配置替换或新消息立即复判', () => {
+  let calls = 0;
+  const judge = perMessageJudge((text, cfg) => { calls++; return judgeThinking(text, cfg); });
+  const m = {}, c = judgeCfg();
+  const first = judge(m, '正常', c);
+  for(let i=0;i<20;i++) assert.equal(judge(m, '正常', c), first);
+  assert.equal(calls, 1);
+  judge(m, '已改', c); judge(m, '已改', judgeCfg()); judge({}, '已改', c);
+  assert.equal(calls, 4);
+});

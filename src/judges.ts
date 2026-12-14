@@ -255,3 +255,17 @@ export function judgeThinking(text: any, patch: Partial<JudgeCfg> = {}) {
   if (!cfg.dupOn) return none("dup", { blk: null, reps: 0, why: "dup off", dups: [] });
   return dupOn(lines, cfg);
 }
+
+// 一次模型回复可以发出多个工具调用。只复用同一个消息对象、同一文本和配置的计算。
+// 弱引用不延长会话寿命；配置热更新会替换对象。判据抛错时不缓存。
+export function perMessageJudge(judge = judgeThinking) {
+  const cache = new WeakMap<object, { text: string; config: JudgeCfg; result: ReturnType<typeof judgeThinking> }>();
+  return (message: object, text: string, config: JudgeCfg) => {
+    if (process.env.CURB_FORCE_STRIP || process.env.CURB_FORCE_RETRACT) return judge(text, config);
+    const hit = cache.get(message);
+    if (hit && hit.text === text && hit.config === config) return hit.result;
+    const result = judge(text, config);
+    cache.set(message, { text, config, result });
+    return result;
+  };
+}
