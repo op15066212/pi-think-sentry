@@ -13,11 +13,7 @@ export function planSignatureCleanup(entries: readonly Entry[], keepTurns: numbe
   const lastEdit = new Map<string, Entry>();
   for (const e of entries) if (e?.type === "context_edit" && typeof e.targetId === "string") lastEdit.set(e.targetId, e);
   const out: Edit[] = [];
-  // 2026-12-11 用户要求：轮次按「大轮」算 —— 一条 user 消息是一个大轮，不是一条 assistant 消息。
-  // 之前 keepTurns 数的是 assistant 条数（300 条 ≈ 150 个大轮），于是「最近 3 轮」在界面上
-  // 看起来清不动、或者清到了用户正在看的那一轮。现在 boundary = 最近 keepTurns 个 user 消息
-  // 中最早那一条的位置，它之前的 assistant 才清。
-  // 无穷 = 一条都不清（boundary 落到 0）。
+  // 从尾部按用户消息找保护区起点，只处理起点之前的模型回复。
   const keep = Number.isFinite(keepTurns) ? Math.max(0, Math.floor(keepTurns)) : 0;
   let boundary = entries.length;
   if (!Number.isFinite(keepTurns)) {

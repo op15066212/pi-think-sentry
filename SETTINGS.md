@@ -13,7 +13,7 @@
   "intercept": { "on": true },
   "dup": { "on": true, "min": 4 },
   "lang": { "on": false, "dir": "zh" },
-  "signature": { "on": true, "keepTurns": 3 },
+  "signature": { "on": true, "keepTurns": 30 },
   "strip": { "on": true, "min": 4 },
   "binding": { "allowGateway": false }
 }
@@ -27,7 +27,7 @@
 | `lang.on` | false | 是否检查语言。旧格式直接写语言字符串表示开启。 |
 | `lang.dir` | zh | 中文用 zh，英文用 en。检查的是表面特征，不是翻译质量。 |
 | `signature.on` | true | 在兼容的模型和协议下清理旧签名。 |
-| `signature.keepTurns` | 3 | 按用户消息划分大轮。0 不保护最近轮次；null 表示全部保留。 |
+| `signature.keepTurns` | 30 | 按用户消息划分大轮。0 不保护最近轮次；null 表示全部保留。 |
 | `binding.allowGateway` | false | 未知网关是否允许进入后续兼容性检查。 |
 | `strip.on` | true | 删行模块配置，不代表当前工具调用入口会改写正文。 |
 | `strip.min` | 4 | 删行模块的门槛；高于重复阈值且两者开启时会报告 strip-gt-dup。 |

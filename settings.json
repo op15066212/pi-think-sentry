@@ -19,6 +19,6 @@
   },
   "signature": {
     "on": true,
-    "keepTurns": 3
+    "keepTurns": 30
   }
 }

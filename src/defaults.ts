@@ -55,13 +55,11 @@ export const DEFAULTS = {
   // 归一化整体判断：四个量几何平均成一个分，门槛 0.60。
   // 默认关闭——它和 shape 是同一个重叠面，两个都开会先判 shape。
   // 打开前先用 bin/probe-unified.mjs 在真实台账上跑一遍，看分离度。
-  // 清理 thinkingSignature，只保留最近 keepTurns 个大轮（用户 2026-11-24 要的）。
-  // 默认关闭：它改的是历史 entry，第一次开之前应该先在一个会话上看一眼效果。
-  // 2026-12-11 用户改口：按「大轮」算 —— 一条 user 消息是一个大轮，默认保护最近 3 个大轮。
-  signature: { on: true, keepTurns: 3 },
+  // 每条用户消息开始一轮，保护最近 30 轮中的所有思考签名。
+  signature: { on: true, keepTurns: 30 },
   binding: { allowGateway: false },
 } as const;
 
-/** 某一模块的默认值。返回浅拷贝：调用方拿到的是自己的副本，改它不会污染这里的真值。 */
-export const defaultsOf = (name: keyof typeof DEFAULTS) =>
-  ({ ...DEFAULTS[name] } as Record<string, any>);
+/** 按模块名返回默认配置的浅拷贝，保留该模块的字段类型。 */
+export const defaultsOf = <K extends keyof typeof DEFAULTS>(name: K) =>
+  ({ ...DEFAULTS[name] });

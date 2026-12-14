@@ -115,12 +115,11 @@ id: "lang", kind: "verdict", module: "features/lang.ts",
   //   「每一个大轮完成，thinkingSignature 清理签名。这个也配置文件化。
   //    可以选近几个大轮，是否启用它。」
   // 它不是判红，是处置（mechanism）：turn_end 时改历史 entry 的内容。
-  // keepTurns 数的是**最小轮**——每一条 assistant 消息算一轮，不是一次对话往返。
-  // 2026-12-11 用户改口：轮次按「大轮」算（一条 user 消息一个大轮），默认 3 个大轮。
+  // 每条用户消息开始一个大轮，工具调用和模型回复不另计。
   {
 id: "signature-clean", kind: "mechanism", module: ["features/signature.ts", "algo/signature.ts"],
     prop: "turn_end 清掉最近 keepTurns 个大轮之外的 thinkingSignature（大轮 = 一条 user 消息）",
-    形成: "signature.on / signature.keepTurns 在 src/defaults.ts（默认 true / 3；null 表示无穷，一条都不清）",
+    形成: "signature.on / signature.keepTurns 在 src/defaults.ts（默认 true / 30；null 表示无穷，一条都不清）",
     引入: "node --experimental-strip-types --test test/signature.test.ts；期望 20 条全过、rc=0",
     消去: "planSignatureCleanup 是纯函数：直接喂 entries 数组与 keepTurns，不经 ctx、不碰 IO",
     反例: "keepTurns=0 时若 slice 下标写成 -keepTurns（漏了 max 0），会清掉一条本该保留的",
