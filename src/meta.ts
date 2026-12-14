@@ -1,20 +1,7 @@
-/**
- * 元理论：可废止推理 + 直觉主义是宪法，三层骨架是执行层。
- *
- * 宪法（只决定什么算成立）：结论可被新证据推翻；没有本回合跑过的命令作证，不得声称完成。
- * 执行层（下面的 RULES 挂在它上面）：
- *   LangGraph 管流程——取思考、判决、返回 block、写回执；
- *   ASP 管取舍——默认放行，命中「思考退化」才拦，规则表在 src/index.ts；
- *   BDI 管承诺——一条规则要有证伪条件（下面「反例」那一格）才算数。
- * 三者冗余：判决写错时流程仍跑得完，流程断时判决仍能单独验。
- *
- * 一条规则要四件齐：形成（词落到盘上可查的东西）· 引入（命令 + 期望 rc）·
- * 消去（换第二个入口算一遍，得同一个答案）· 反例（一个具体输入，喂进去就为假）。
- *
- * 这个文件是思维哨兵的元理论声明本身：下面的 RULES 就是它的居民。
- */
+// 唯一元理论：《Agent 可废止推理的形式化 2026》。规则要有证据和反例；失效时复查依赖。
+// 形成、引入、消去、反例仅是核对规则的四个字段。
 
-export const META = "可废止推理 + 直觉主义（宪法）+ 三层骨架（执行层）" as const;
+export const META = "Agent 可废止推理的形式化 2026" as const;
 
 export type Piece = "形成" | "引入" | "消去" | "反例";
 
@@ -153,12 +140,17 @@ id: "binding-anthropic", kind: "mechanism", module: "features/binding.ts",
 /** 四件齐不齐。空数组 = 每条规则都有居民。 */
 export function audit(rules: readonly Rule[] = RULES): string[] {
   const miss: string[] = [];
+  const ids = new Set<string>();
+  if (!rules.length) miss.push("没有可核对的规则");
   for (const r of rules) {
+    if (typeof r.id !== "string" || !r.id.trim()) miss.push("缺规则编号");
+    else if (ids.has(r.id.trim())) miss.push("重复规则编号：" + r.id);
+    else ids.add(r.id.trim());
     for (const k of ["形成", "引入", "消去", "反例"] as Piece[]) {
-      if (!r[k] || !r[k].trim()) miss.push(r.prop + " 缺「" + k + "」");
+      if (typeof r[k] !== "string" || !r[k].trim()) miss.push(r.prop + " 缺「" + k + "」");
     }
     if (!/(rc|test|node\b)/.test(r.引入)) miss.push(r.prop + " 的引入没给命令或退出码");
-    if (r.反例.trim().length < 4) miss.push(r.prop + " 的反例太短，不是具体输入");
+    if (typeof r.反例 === "string" && r.反例.trim().length < 4) miss.push(r.prop + " 的反例太短，不是具体输入");
   }
   return miss;
 }

@@ -2,8 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { META, RULES, audit } from "../src/meta.ts";
 
-test("元理论是宪法加三层骨架", () => {
-  assert.equal(META, "可废止推理 + 直觉主义（宪法）+ 三层骨架（执行层）");
+test("元理论只引用指定原文", () => {
+  assert.equal(META, "Agent 可废止推理的形式化 2026");
+});
+
+test("缺规则、重复编号与损坏的反例都应报告，不能当通过或直接崩溃", () => {
+  assert.ok(audit([]).length);
+  const r = RULES[0]!;
+  assert.ok(audit([r, { ...r, id: " " + r.id }]).some(x => x.includes("重复")));
+  assert.ok(audit([{ ...r, 反例: null as unknown as string }]).some(x => x.includes("反例")));
 });
 
 // meta.ts 的注释写着「这条规则约束的文件（相对 src/），判据会验它存在」。

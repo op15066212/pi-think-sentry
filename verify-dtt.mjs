@@ -17,7 +17,7 @@ export function check(text) {
   const miss = [];
   const lines = t.split("\n");
 
-  // 一：元理论节必须在，且点名宪法两条（可废止推理、直觉主义）
+  // 只核对指定原文与实际证据，不再并列多套元理论。
   const head = lines.findIndex((l) => /^##\s*元理论/.test(l));
   if (head < 0) miss.push("缺「## 元理论」节：没有元理论，下面的表只是排字");
   else {
