@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// verify-dtt.mjs —— 判 README.md 的元理论节是否只讲可废止推理的四条主线（非单调、TMS、Dung、AGM）与三条铁律。
-// 一条规则就是一个类型：命题 · 引入（命令 + 期望 rc）· 反例（具体输入）· 消去（第二入口）。
+// 核对 README 中的架构、来源及实现边界。命令是否有效还需运行测试。
 // rc: 0 成立｜1 有缺陷｜2 文档缺失
 import fs from "node:fs";
 import path from "node:path";
@@ -11,19 +10,25 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DOC = path.join(HERE, "README.md");
 const PROCESS = ["未完成", "进行中", "本轮", "上一轮", "刚才", "TODO"];
 
-/** 文档的缺陷清单。空数组 = 这份文档当了元理论该当的样子。 */
+const ARCH = "[双域协同、自主求解、独立核验](https://github.com/op15066212/dual-domain-agent#readme)";
+const SOURCE = "[可废止推理](https://blog.lonae.com/posts/agent-2026-0hsZvO)";
+const BOUNDARY = /(?:没有实现通用|不实现) TMS/;
+
+/** 仅核对文档声明，不以此证明功能已实现。 */
 export function check(text) {
   const t = String(text || "");
   const miss = [];
   const lines = t.split("\n");
 
-  // 只核对指定原文与实际证据，不再并列多套元理论。
+  if (!t.includes(ARCH)) miss.push("架构链接缺失或错误");
   const head = lines.findIndex((l) => /^##\s*元理论/.test(l));
   if (head < 0) miss.push("缺「## 元理论」节：没有元理论，下面的表只是排字");
   else {
     const body = lines.slice(head, lines.findIndex((l, i) => i > head && /^##\s/.test(l)) < 0 ? lines.length : lines.findIndex((l, i) => i > head && /^##\s/.test(l))).join("\n");
     for (const k of ["非单调", "TMS", "Dung", "AGM"]) if (!body.includes(k)) miss.push("元理论节没点名主线「" + k + "」");
-    for (const k of ["溯源", "回退", "修订史"]) if (!body.includes(k)) miss.push("元理论节没写铁律「" + k + "」");
+    for (const k of ["溯源", "回退", "修订史"]) if (!body.includes(k)) miss.push("元理论节缺少说明：" + k);
+    if (!body.includes(SOURCE) || !body.includes("《Agent 可废止推理的形式化 2026》")) miss.push("缺少指定的元理论标题或原文链接");
+    if (!BOUNDARY.test(body)) miss.push("须区分设计来源和插件未实现的通用机制");
   }
 
   // 二：每张带反例列的表，反例格逐行非空
@@ -94,6 +99,9 @@ function clearAFailureCell(t) {
 function selftest() {
   const good = fs.readFileSync(DOC, "utf8");
   const bads = [
+    ["架构链接错指", good.replace(ARCH, "(wrong-architecture)")],
+    ["原文链接错指", good.replace(SOURCE, "(wrong-source)")],
+    ["把设计说成实现", good.replace(BOUNDARY, "已实现 TMS")],
     ["删掉元理论节", good.split(/^##\s*元理论.*$/m).join("## 别的东西")],
     ["反例列改名成备注", good.split("| 反例 |").join("| 备注 |").split("| 坏样本 |").join("| 备注 |")],
     ["反例格清空", clearAFailureCell(good)],
@@ -114,5 +122,5 @@ if (process.argv.includes("--fingerprint")) { console.log(fingerprint()); proces
 if (!fs.existsSync(DOC)) { console.error("verify-dtt: 找不到 " + DOC + "（rc=2）"); process.exit(2); }
 const miss = check(fs.readFileSync(DOC, "utf8"));
 if (miss.length) { console.log("verify-dtt: " + miss.length + " 处不合格"); for (const m of miss) console.log("  - " + m); process.exit(1); }
-console.log("verify-dtt: 元理论节齐（四条主线+三条铁律）、反例逐行有、无过程词、脚本都在");
+console.log("verify-dtt: 架构与原文链接、能力边界、反例栏、过程词及脚本路径检查通过");
 process.exit(0);

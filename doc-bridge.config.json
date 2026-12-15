@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "index": { "llmsTxt": { "enabled": false } },
   "corpus": {
     "agent": {
       "root": "docs/for-agents"
