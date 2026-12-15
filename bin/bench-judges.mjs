@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// bench-judges.mjs —— judgeThinking 的耗时（Ax4 有界：这一步每帧都跑）。
+// bench-judges.mjs —— judgeThinking 的耗时（每帧执行，需限制耗时）。
 //
 // 为什么需要它：message_update 是流式的，一段 8000 字的思考来 50-60 帧，
 // 每帧都把「到这一帧为止的全部文本」判一次。单次 1ms 就是每轮 60ms。

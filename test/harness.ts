@@ -1,6 +1,6 @@
 // harness.ts —— 三个测试文件共用的假 pi。
 //
-// 为什么抽出来（2026-11-20，Ax9 空间轴/实例轴）：counts / entries / state 三份测试
+// 为什么抽出来（2026-11-20）：counts / entries / state 三份测试
 // 各自抄了一遍 fakePi 与 call，共 12 行 × 3。同一段桩代码出现三处时，改一处漏两处，
 // 而漏掉的那两处照样绿——测试通过不说明被测的是同一个东西。
 // 这不是风格问题：ax9-scan 把它们记成「映射依赖实例标签」，意思是这段代码在记录
@@ -20,7 +20,7 @@ export const call = async (pi: any, name: string, event: any = {}, ctx: any = un
 
 // 2026-11-26：tool_call 改成**现场判** —— 从会话历史里取最后一条 assistant 的思考。
 // 所以测试不能再「先 message_update 推判决、再 tool_call 查」，而要直接给 tool_call 一份历史。
-// 这件事必须在 harness 里做一次，否则每个测试各造一遍假 ctx（Ax9：空间轴 / 实例轴）。
+// 这件事必须在 harness 里做一次，否则每个测试各造一遍假 ctx。
 export const ctxOf = (think: string) => ({
   model: { provider: "test", api: "test", id: "test-model" },
   sessionManager: {
