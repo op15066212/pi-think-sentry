@@ -1,7 +1,7 @@
-// 唯一元理论：《Agent 可废止推理的形式化 2026》。规则要有证据和反例；失效时复查依赖。
+// 唯一理论框架：双域协同 Agent。规则要有证据和反例；失效时复查依赖。
 // 形成、引入、消去、反例仅是核对规则的四个字段。
 
-export const META = "Agent 可废止推理的形式化 2026" as const;
+export const META = "https://github.com/op15066212/dual-domain-agent" as const;
 
 export type Piece = "形成" | "引入" | "消去" | "反例";
 

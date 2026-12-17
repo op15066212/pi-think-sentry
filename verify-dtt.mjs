@@ -11,7 +11,7 @@ const DOC = path.join(HERE, "README.md");
 const PROCESS = ["未完成", "进行中", "本轮", "上一轮", "刚才", "TODO"];
 
 const ARCH = "[双域协同、自主求解、独立核验](https://github.com/op15066212/dual-domain-agent#readme)";
-const SOURCE = "[可废止推理](https://blog.lonae.com/posts/agent-2026-0hsZvO)";
+const SOURCE = "[双域协同 Agent](https://github.com/op15066212/dual-domain-agent)";
 const BOUNDARY = /(?:没有实现通用|不实现) TMS/;
 
 /** 仅核对文档声明，不以此证明功能已实现。 */
@@ -21,13 +21,13 @@ export function check(text) {
   const lines = t.split("\n");
 
   if (!t.includes(ARCH)) miss.push("架构链接缺失或错误");
-  const head = lines.findIndex((l) => /^##\s*元理论/.test(l));
-  if (head < 0) miss.push("缺「## 元理论」节：没有元理论，下面的表只是排字");
+  const head = lines.findIndex((l) => /^##\s*双域协同/.test(l));
+  if (head < 0) miss.push("缺「## 双域协同」节：没有双域协同，下面的表只是排字");
   else {
     const body = lines.slice(head, lines.findIndex((l, i) => i > head && /^##\s/.test(l)) < 0 ? lines.length : lines.findIndex((l, i) => i > head && /^##\s/.test(l))).join("\n");
-    for (const k of ["非单调", "TMS", "Dung", "AGM"]) if (!body.includes(k)) miss.push("元理论节没点名主线「" + k + "」");
-    for (const k of ["溯源", "回退", "修订史"]) if (!body.includes(k)) miss.push("元理论节缺少说明：" + k);
-    if (!body.includes(SOURCE) || !body.includes("《Agent 可废止推理的形式化 2026》")) miss.push("缺少指定的元理论标题或原文链接");
+    for (const k of ["非单调", "TMS", "Dung", "AGM"]) if (!body.includes(k)) miss.push("双域协同节没点名主线「" + k + "」");
+    for (const k of ["溯源", "回退", "修订史"]) if (!body.includes(k)) miss.push("双域协同节缺少说明：" + k);
+    if (!body.includes(SOURCE) || !body.includes("《双域协同 Agent》")) miss.push("缺少指定的双域协同标题或原文链接");
     if (!BOUNDARY.test(body)) miss.push("须区分设计来源和插件未实现的通用机制");
   }
 
@@ -102,7 +102,7 @@ function selftest() {
     ["架构链接错指", good.replace(ARCH, "(wrong-architecture)")],
     ["原文链接错指", good.replace(SOURCE, "(wrong-source)")],
     ["把设计说成实现", good.replace(BOUNDARY, "已实现 TMS")],
-    ["删掉元理论节", good.split(/^##\s*元理论.*$/m).join("## 别的东西")],
+    ["删掉双域协同节", good.split(/^##\s*双域协同.*$/m).join("## 别的东西")],
     ["反例列改名成备注", good.split("| 反例 |").join("| 备注 |").split("| 坏样本 |").join("| 备注 |")],
     ["反例格清空", clearAFailureCell(good)],
     ["混进过程词", good + "\n\n本轮已完成，进行中。\n"],

@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { META, RULES, audit } from "../src/meta.ts";
 
-test("元理论只引用指定原文", () => {
-  assert.equal(META, "Agent 可废止推理的形式化 2026");
+test("唯一理论框架指向双域协同 Agent", () => {
+  assert.equal(META, "https://github.com/op15066212/dual-domain-agent");
 });
 
 test("缺规则、重复编号与损坏的反例都应报告，不能当通过或直接崩溃", () => {
