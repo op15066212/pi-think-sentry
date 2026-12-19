@@ -25,6 +25,21 @@ const wipe = () => { try { fs.rmSync(TMP, { force: true }); } catch {} };
 const write = (v) => fs.writeFileSync(TMP, typeof v === "string" ? v : JSON.stringify(v));
 
 
+test("签名保护初次创建为三轮，显式覆盖在重读和再次初始化后保持", () => {
+  wipe();
+  try {
+    assert.equal(readConfig().signature.keepTurns, 3);
+    ensureConfig();
+    assert.equal(readJson().signature.keepTurns, 3);
+    for (const keepTurns of [7, 0, null, 30]) {
+      writeConfig("signature", { keepTurns });
+      ensureConfig();
+      assert.equal(readJson().signature.keepTurns, keepTurns);
+      assert.equal(readConfig().signature.keepTurns, keepTurns ?? Infinity);
+    }
+  } finally { wipe(); }
+});
+
 test("语言守护首次生成与无配置回退均默认关闭", () => {
   wipe();
   assert.equal(defaults().lang.on, false);

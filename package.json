@@ -1,6 +1,6 @@
 {
   "name": "pi-think-sentry",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "pi 扩展：工具调用前检查思考的重复行和语言；完整轮末安全清理过期签名，保留已有正文改写和隐藏状态。",

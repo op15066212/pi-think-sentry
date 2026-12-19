@@ -55,8 +55,8 @@ export const DEFAULTS = {
   // 归一化整体判断：四个量几何平均成一个分，门槛 0.60。
   // 默认关闭——它和 shape 是同一个重叠面，两个都开会先判 shape。
   // 打开前先用 bin/probe-unified.mjs 在真实台账上跑一遍，看分离度。
-  // 每条用户消息开始一轮，保护最近 30 轮中的所有思考签名。
-  signature: { on: true, keepTurns: 30 },
+  // 每条用户消息开始一轮，保护最近 3 轮中的所有思考签名。
+  signature: { on: true, keepTurns: 3 },
   binding: { allowGateway: false },
 } as const;
 

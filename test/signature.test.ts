@@ -108,10 +108,10 @@ test("stripOne 保留其它块原样（cache_control 之类不能被吃掉）", 
   assert.equal("thinkingSignature" in out[0], false);
 });
 
-test("配置：默认开，keepTurns=30（大轮）", () => {
+test("配置：默认开，keepTurns=3（大轮）", () => {
   const c = signature.configure(undefined);
   assert.equal(c.on, true);
-  assert.equal(c.keepTurns, 30);
+  assert.equal(c.keepTurns, 3);
 });
 
 test("配置：非法 keepTurns 必须抛，不静默兜底", () => {
