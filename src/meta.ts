@@ -1,4 +1,4 @@
-// 唯一理论框架：双域协同 Agent。规则要有证据和反例；失效时复查依赖。
+// 规则用双域协同 Agent 的方法核对：给出证据和反例，前提失效时复查依赖。
 // 形成、引入、消去、反例仅是核对规则的四个字段。
 
 export const META = "https://github.com/op15066212/dual-domain-agent" as const;

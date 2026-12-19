@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { META, RULES, audit } from "../src/meta.ts";
 
-test("唯一理论框架指向双域协同 Agent", () => {
+test("规则清单引用双域协同 Agent 的项目地址", () => {
   assert.equal(META, "https://github.com/op15066212/dual-domain-agent");
 });
 
@@ -19,14 +19,13 @@ test("缺规则、重复编号与损坏的反例都应报告，不能当通过�
 test("每个 module 字段指向的文件都存在", async () => {
   const fs = await import("node:fs");
   const path = await import("node:path");
-  const { RULES } = await import("../src/meta.ts");
   const root = path.join(import.meta.dirname, "..", "src");
   const miss = [];
   // module 可以是数组：一条判据常常由配置单元（features/）与实现（algo/）两件组成。
-  const mods = (m) => (Array.isArray(m) ? m : m ? [m] : []);
   for (const r of RULES) {
-    for (const m of mods(r.module)) {
-      if (!fs.existsSync(path.join(root, m))) miss.push(r.id + " → " + m);
+    const modules = typeof r.module === "string" ? [r.module] : r.module ?? [];
+    for (const m of modules) {
+      if (!m || !fs.existsSync(path.join(root, m))) miss.push(r.id + " → " + m);
     }
   }
   assert.equal(miss.length, 0, "module 指向不存在的文件：" + miss.join("、"));
