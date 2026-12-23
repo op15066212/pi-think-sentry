@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { judgeThinking, langJudge, judgeCfg } from "../src/judges.ts";
+import { dupJudge, judgeThinking, langJudge, judgeCfg, partitionLines } from "../src/judges.ts";
 import { stripDupLines } from "../src/cut.ts";
 
 // 下面四个样本原本散在被删的状态机用例里，判据用例还要用，收回到文件头。
@@ -8,6 +8,20 @@ import { stripDupLines } from "../src/cut.ts";
 let skip = "";
 const judge = (t: string) => judgeThinking(t, judgeCfg({ skip, langOn: true }));
 
+test("code fences exclude only code; repeated prose after the close still counts", () => {
+  const repeats = Array(4).fill("copy text");
+  const quoted = ["~~~text", "~~~label", ...repeats, "~~~", "after"].join("\n");
+  assert.deepEqual(partitionLines(quoted).map(l => l.kind), ["fence", "fence", "fence", "fence", "fence", "fence", "fence", "vote"]);
+  assert.equal(dupJudge(quoted).kind, "none");
+  const indented = ["    ~~~", ...repeats].join("\n");
+  assert.deepEqual(partitionLines(indented).map(l => l.kind), ["indent", "vote", "vote", "vote", "vote"]);
+  assert.equal(dupJudge(indented).kind, "strip");
+  const ticks = "`".repeat(3);
+  const long = ["   " + ticks + "`js", "    " + ticks + "`", ticks, "~~~~", ticks + "` \t", ...repeats].join("\r\n");
+  assert.deepEqual(partitionLines(long).map(l => l.kind), ["fence", "fence", "fence", "fence", "fence", "vote", "vote", "vote", "vote"]);
+  assert.equal(dupJudge(long).kind, "strip");
+  assert.deepEqual(partitionLines([ticks + "bad`info", "prose"].join("\n")).map(l => l.kind), ["vote", "vote"]);
+});
 const PROSE_TAIL = "改完之后重点看退出码是不是零，不去看打印出来的文字，这样才算跑通一次验证。";
 const CN_BODY = "读完三个文件后我发现阈值写在配置里而不是代码里，所以下一步应该改配置再跑一次测试看退出码是否为零，然后确认没有别处也写了这个值。";
 const TAIL_EN = [

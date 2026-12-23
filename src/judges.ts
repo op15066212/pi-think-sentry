@@ -42,25 +42,30 @@ export const DUP_MIN: number = DEFAULTS.dup.min;
 export type LineKind = "vote" | "fence" | "indent" | "blank";
 export type Line = { i: number; t: string; kind: LineKind };
 
-export const FENCE_RE = /^(`{3,}|~{3,})/;
+export const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/;
 export const INDENT_RE = /^(?: {4}|\t)/;
 
 export function partitionLines(text: any): Line[] {
   const src = String(text || "").split("\n");
   const out: Line[] = [];
-  // 开围栏记字符与长度，闭合要求同字符且长度不小于开围栏——嵌套围栏是 markdown 的合法构造。
+  // 开闭围栏看原行的缩进。闭围栏只能带尾部空白，代码里的围栏前缀不结束代码块。
   let fence: { ch: string; len: number } | null = null;
   for (let i = 0; i < src.length; i++) {
-    const t = src[i].trim();
-    const m = FENCE_RE.exec(t);
-    if (m) {
-      const ch = m[1][0], len = m[1].length;
-      if (!fence) fence = { ch, len };
-      else if (ch === fence.ch && len >= fence.len) fence = null;
+    const raw = src[i];
+    const t = raw.trim();
+    const m = FENCE_RE.exec(raw);
+    if (fence) {
+      if (m && m[1][0] === fence.ch && m[1].length >= fence.len && /^[ \t]*\r?$/.test(raw.slice(m[0].length))) {
+        fence = null;
+      }
       out.push({ i, t, kind: "fence" });
       continue;
     }
-    if (fence) { out.push({ i, t, kind: "fence" }); continue; }
+    if (m && (m[1][0] === "~" || !raw.slice(m[0].length).includes("`"))) {
+      fence = { ch: m[1][0], len: m[1].length };
+      out.push({ i, t, kind: "fence" });
+      continue;
+    }
     if (!t) { out.push({ i, t, kind: "blank" }); continue; }
     if (INDENT_RE.test(src[i])) { out.push({ i, t, kind: "indent" }); continue; }
     out.push({ i, t, kind: "vote" });
