@@ -325,7 +325,7 @@ export default async function installGuard(pi: ExtensionAPI) {
   // 前者只为重置帧级状态，后者每帧判一次（流式一段 1268 字符的思考会来几十帧）。
   //
   // 关键改动：判据从「每帧预判、tool_call 时查 lastV」改成 **tool_call 现场判**。
-  // 取的是当前分支里最后一条 assistant 的思考（branchEntries，不是文件全集），
+  // 从当前叶子沿父指针取最近 assistant；旧宿主才退回分支数组，不读旁支。
   // 判完立刻决定拦不拦 —— 判决与动作在同一次调用里完成，没有中间状态可漂移。
   // 代价（写清楚）：不再有「流式过程中就发现退化」的提前量。收益：每帧一次判据的 CPU
   // 没了，状态机也没了（原来那一堆 lastThink / lastV / redFrames / sawRed 都是为跨帧
@@ -334,10 +334,22 @@ export default async function installGuard(pi: ExtensionAPI) {
 
   /** 会话历史里最后一条 assistant 消息的 thinking 原文。 */
   const judgeMessage = perMessageJudge();
-  const lastAssistantThinking = (entries: any[]) => {
-    for (let i = entries.length - 1; i >= 0; i--) {
-      const e = entries[i];
-      if (e?.type === "message" && e?.message?.role === "assistant") return { message: e.message, think: thinkingOf(e.message) };
+  const lastAssistantThinking = (ctx: ExtensionContext) => {
+    const sm = ctx?.sessionManager;
+    if (typeof sm?.getLeafEntry === "function" && typeof sm?.getEntry === "function") {
+      for (let e = sm.getLeafEntry(); e; e = e.parentId ? sm.getEntry(e.parentId) : undefined) {
+        if (e.type === "message" && e.message.role === "assistant") {
+          return { message: e.message, think: thinkingOf(e.message) };
+        }
+      }
+    } else {
+      const entries = branchEntries(ctx);
+      for (let i = entries.length - 1; i >= 0; i--) {
+        const e = entries[i];
+        if (e?.type === "message" && e?.message?.role === "assistant") {
+          return { message: e.message, think: thinkingOf(e.message) };
+        }
+      }
     }
     return { message: null, think: "" };
   };
@@ -350,7 +362,7 @@ export default async function installGuard(pi: ExtensionAPI) {
     if (!c.intercept.on) return undefined;
 
     const stages = {
-      [STAGE.OBSERVE]: () => lastAssistantThinking(branchEntries(ctx) as any[]),
+      [STAGE.OBSERVE]: () => lastAssistantThinking(ctx),
       [STAGE.DECIDE]: (st: any) => {
         // 空 thinking 是「思考已输出完、现在在出工具调用」，不是判决，直接放行。
         if (!st.think.trim()) return { judged: null, verdict: { verdict: "allowed", blockedBy: [], why: "没有可判的思考" } };

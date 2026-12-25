@@ -21,6 +21,26 @@ process.env.CURB_CONFIG_FILE = TMP_CFG;
 const { default: installGuard, stats } = await import("../src/index.ts");
 import { fakePi, call, ctxOf } from "../test/harness.ts";
 
+test("工具调用从当前叶子找最近 assistant，不展开旧历史或走旁支", async () => {
+  const pi = fakePi();
+  await installGuard(pi);
+  const ctx = ctxOf("这是一段正常的简短思考。");
+  const [user, assistant] = ctx.sessionManager.getBranch();
+  const leaf = { type: "custom", id: "tail", parentId: assistant.id };
+  let lookups = 0;
+  const sessionManager = {
+    ...ctx.sessionManager,
+    getLeafEntry: () => leaf,
+    getEntry: (id: string) => {
+      lookups++;
+      return id === assistant.id ? assistant : id === user.id ? user : undefined;
+    },
+    getBranch: () => assert.fail("不应为每次工具调用构建全分支"),
+  };
+  for (let i = 0; i < 10; i++) await call(pi, "tool_call", {}, { ...ctx, sessionManager });
+  assert.equal(lookups, 10);
+});
+
 const msgOf = (thinking: string) => ({ content: [{ type: "thinking", thinking }, { type: "text", text: "答" }] });
 const DUP = "做。\n做。\n做。\n做。";
 const CLEAN = "这是一段正常的中文，没有重复行，也没夹英文。";
