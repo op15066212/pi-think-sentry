@@ -6,9 +6,8 @@ import path from "node:path";
 
 // 配置改动能不能真的走到判据上。
 //
-// 2026-11-26（tool_call 改现场判之后）：每条 tool_call 都读一次配置并重判，
-// 所以「手改配置 → 下一次调用就用新门槛」变成结构上必然成立的事，
-// 不再依赖「旧判决被新配置重算」那套机制。这两条钉的是这个性质。
+// 每次 tool_call 检查配置文件的版本；未变化则复用已解析的配置。
+// 编辑保存或同时间戳的文件替换都应在下一次调用生效。
 
 const CFG = path.join(os.tmpdir(), "curb-reconfig-" + process.pid + ".json");
 process.env.CURB_CONFIG_FILE = CFG;
@@ -45,4 +44,29 @@ test("对照：配置没动时，同一段判红的思考两次都拦（判决�
   assert.ok(a.some((x: any) => x && x.block), "第一次该拦");
   assert.ok(b.some((x: any) => x && x.block), "配置没动，第二次同样该拦（现场判：同一输入同一结论）");
   fs.rmSync(CFG, { force: true });
+});
+
+test("原子替换保留相同 mtime 与大小时，下一次仍使用新配置", async () => {
+  const next = CFG + ".next";
+  const t = new Date(1700000000000);
+  try {
+    fs.writeFileSync(CFG, JSON.stringify({ dup: { on: true, min: 3 } }));
+    fs.utimesSync(CFG, t, t);
+    const p = fakePi();
+    await installGuard(p);
+    const blocks = async () => (await call(p, "tool_call", {}, ctxOf(REP))).some((x: any) => x?.block);
+    assert.equal(await blocks(), true);
+    const before = fs.statSync(CFG, { bigint: true });
+    fs.writeFileSync(next, JSON.stringify({ dup: { on: true, min: 5 } }));
+    fs.utimesSync(next, t, t);
+    fs.renameSync(next, CFG);
+    const after = fs.statSync(CFG, { bigint: true });
+    assert.equal(after.mtimeNs, before.mtimeNs);
+    assert.equal(after.size, before.size);
+    assert.notEqual(after.ino, before.ino, "夹具必须替换文件而不是只改内容");
+    assert.equal(await blocks(), false);
+  } finally {
+    fs.rmSync(CFG, { force: true });
+    fs.rmSync(next, { force: true });
+  }
 });

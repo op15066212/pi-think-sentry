@@ -1,6 +1,6 @@
 # 检查生效配置
 
-在 Pi 输入 `/think-sentry json`，先看实际文件位置、读取问题及被拒的值。默认读插件根目录的 [settings.json](settings.json)，也可用 `CURB_CONFIG_FILE` 指向单独文件。编辑保存后，下一次工具调用或轮结束时会检查配置变化。
+在 Pi 输入 `/think-sentry json`，先看实际文件位置、读取问题及被拒的值。默认读插件根目录的 [settings.json](settings.json)，也可用 `CURB_CONFIG_FILE` 指向单独文件。下一次工具调用或轮结束会检查配置版本；即使编辑器替换文件时保留原修改时间，也能发现文件已换。未变化时复用已解析的配置。
 
 ## 文件和默认值不是一回事
 

@@ -109,7 +109,8 @@ const sessionKey = () => process.env.CURB_SESSION_KEY
 // 此前只有 install 与命令之后两处读，人改了文件而插件仍用旧值——「配好了 ≠ 生效了」。
 // 不进 message_update（实测每轮 1500+ 帧），只在三个边界处各 stat 一次。
 let cfg: any = null;
-let cfgStamp = -1;
+type ConfigStamp = { file: string; dev: bigint; ino: bigint; size: bigint; mtimeNs: bigint; ctimeNs: bigint };
+let cfgStamp: ConfigStamp | undefined;
 // 判据的配置与 cfg 同源，一次构建（2026-11-22 第二版）：judges 不再持有全局，
 // 由这里把 cfg.dup / cfg.lang 投影成一个 JudgeCfg 传下去。
 // 投影只发生在这一处，所以「判据用的门槛」不可能是第二份。
@@ -117,7 +118,19 @@ let jcfg: JudgeCfg = judgeCfg();
 // R7：这台机器上「改 thinking 会不会被后端拒或丢」。默认按能改起步，
 // message_update 拿到 ctx.model 后每次重算（换模型不用重启）。
 export let binding: Binding = { capture: true, reason: "unknown", provider: "", api: "", model: "" };
-const statStamp = () => { try { return fs.statSync(configFile()).mtimeMs; } catch { return 0; } };
+// Editors and deploys can atomically replace a file while preserving its timestamp.
+const statStamp = (): ConfigStamp | undefined => {
+  const file = configFile();
+  try {
+    const { dev, ino, size, mtimeNs, ctimeNs } = fs.statSync(file, { bigint: true });
+    return { file, dev, ino, size, mtimeNs, ctimeNs };
+  } catch {
+    return undefined;
+  }
+};
+const sameConfigStamp = (a: ConfigStamp, b: ConfigStamp | undefined): boolean =>
+  b !== undefined && a.file === b.file && a.dev === b.dev && a.ino === b.ino &&
+  a.size === b.size && a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs;
 
 // 「这台机器上改 thinking 会不会被后端拒或丢」只在两处需要知道：
 //   message_update 要它来决定拦不拦之后记什么
@@ -150,13 +163,13 @@ const applyCfg = (c: any) => {
   });
   return c;
 };
-// 工具调用只在配置时间戳变化后重读。状态命令直接读取最新配置。
-const refresh = () => {
-  const m = statStamp();
-  if (m === cfgStamp && cfg) return cfg;
-  cfgStamp = m;
+// 工具调用只在配置文件身份或版本变化后重读。状态命令直接读取最新配置。
+const refresh = (force = false) => {
+  const stamp = statStamp();
+  if (!force && stamp !== undefined && sameConfigStamp(stamp, cfgStamp) && cfg) return cfg;
   applyCfg(readConfig());
-  trace("hook", { h: "config", reload: true, stamp: m });
+  cfgStamp = stamp;
+  trace("hook", { h: "config", reload: true });
   return cfg;
 };
 
@@ -304,8 +317,7 @@ export default async function installGuard(pi: ExtensionAPI) {
   // 没有它的时候，我只能比进程启动时刻与文件修改时刻——那是推断，不是证据。
   ledger({ v: VERSION, ev: "boot", cwd: import.meta.dirname, config: configFile(), code: LOADED_STAMP });
   ensureConfig();
-  applyCfg(readConfig());
-  cfgStamp = statStamp();
+  refresh(true);
   // 后门要能看见（2026-11-22）：强制开关让任何非空思考恒红。
   // 此前它只写在注释里，输出里没有——「这次全红」是模型退化还是环境变量没清，从外面分不出来。
   for (const k of ["CURB_FORCE_STRIP", "CURB_FORCE_RETRACT", "CURB_FORCE_EMPTY"]) {
@@ -404,7 +416,7 @@ export default async function installGuard(pi: ExtensionAPI) {
     handler: async (args: string, ctx) => {
       const out = runCommand(args);
       ctx?.ui?.notify?.(out, "info");
-      if (args) { applyCfg(readConfig()); cfgStamp = statStamp(); }
+      if (args) refresh(true);
       return;
     },
   });
