@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { planSignatureCleanup, planSignatureCleanupIncremental } from "../src/algo/signature.ts";
 import { stripThinkingSignatures, canCleanSignature } from "../src/vendor/signature-policy.mjs";
 const message = (content: any[], patch: any = {}) => ({ id: "a1", type: "message", message: { role: "assistant", api: "openai-completions", provider: "test", model: "qwen", content, ...patch } });
