@@ -36,3 +36,11 @@ test("提示文本里贴的那行复诵不构成新的复诵", () => {
   assert.equal(n, 4, "坏样本里「做。」应恰好四次，实际 " + n);
   assert.equal(judgeThinking(bad).kind, "strip", "贴三次应该红，否则判据没生效");
 });
+
+test("重复提示在预览边界保留完整字符，明确标出省略", () => {
+  const prefix = "甲".repeat(29) + "🌱";
+  const reason = (blk: string) => SAY_BLOCK({ ...STRIP, ev: { blk, reps: 3 } });
+  assert.ok(reason(prefix).includes(prefix + "」"));
+  assert.ok(reason(prefix + "尾").includes(prefix + "…」"));
+  assert.ok(reason(prefix + "尾").includes("本次调用未执行"));
+});

@@ -7,8 +7,18 @@ import { defaultsOf } from "../defaults.ts";
 // 次数是给模型的指针，块本身一眼就能看见，不必再抄一遍。
 // 提示词本身要被同等判据约束：中文、无复诵、可操作。删掉含糊的「改掉再调」——
 // 模型不知道要改什么，于是下一轮原样再来一次（实测：同一句英文思考连拦三次）。
+function preview(text: string): string {
+  let sample = "";
+  let count = 0;
+  for (const ch of text) {
+    if (count++ === 30) return sample + "…";
+    sample += ch;
+  }
+  return sample;
+}
+
 export const SAY_BLOCK = (v: any) =>
-  "禁止复诵：「" + String(v?.ev?.blk || "").slice(0, 30) + "」在思考里出现了 " + (v?.ev?.reps ?? "?")
+  "禁止复诵：「" + preview(String(v?.ev?.blk || "")) + "」在思考里出现了 " + (v?.ev?.reps ?? "?")
   + " 次。本次调用未执行。核对是否有新增信息，保留必要差异，不重复无效尝试。";
 
 // 说明触发条件和作用范围，语言命中不证明任务结论错误。
