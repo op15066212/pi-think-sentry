@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { META, RULES, audit } from "../src/meta.ts";
 
-test("规则清单引用双域协同 Agent 的项目地址", () => {
+test("规则清单引用双域协同 2.0 的项目地址", () => {
   assert.equal(META, "https://github.com/op15066212/dual-domain-agent");
 });
 

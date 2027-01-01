@@ -1,4 +1,4 @@
-// 规则用双域协同 Agent 的方法核对：给出证据和反例，前提失效时复查依赖。
+// 以 AWM 为唯一核心理论，按双域协同 2.0 核对：给出证据和反例，前提失效时复查依赖。
 // 形成、引入、消去、反例仅是核对规则的四个字段。
 
 export const META = "https://github.com/op15066212/dual-domain-agent" as const;

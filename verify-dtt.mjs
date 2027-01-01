@@ -11,8 +11,9 @@ const DOC = path.join(HERE, "README.md");
 const PROCESS = ["未完成", "进行中", "本轮", "上一轮", "刚才", "TODO"];
 
 const ARCH = "[双域协同、自主求解、独立核验](https://github.com/op15066212/dual-domain-agent#readme)";
-const SOURCE = "[双域协同 Agent](https://github.com/op15066212/dual-domain-agent)";
-const BOUNDARY = /(?:没有实现通用|不实现) TMS/;
+const SOURCE = "[双域协同 2.0](https://github.com/op15066212/dual-domain-agent)";
+const CORE = "AWM（Algebraic World Model）是唯一核心理论。";
+const BOUNDARY = /重复拦截.*签名处理.*分别验收.*关闭拦截.*跨轮.*保护范围/;
 
 /** 仅核对文档声明，不以此证明功能已实现。 */
 export function check(text) {
@@ -25,10 +26,9 @@ export function check(text) {
   if (head < 0) miss.push("缺「## 双域协同」节：没有双域协同，下面的表只是排字");
   else {
     const body = lines.slice(head, lines.findIndex((l, i) => i > head && /^##\s/.test(l)) < 0 ? lines.length : lines.findIndex((l, i) => i > head && /^##\s/.test(l))).join("\n");
-    for (const k of ["非单调", "TMS", "Dung", "AGM"]) if (!body.includes(k)) miss.push("双域协同节没点名主线「" + k + "」");
-    for (const k of ["溯源", "回退", "修订史"]) if (!body.includes(k)) miss.push("双域协同节缺少说明：" + k);
-    if (!body.includes(SOURCE) || !body.includes("《双域协同 Agent》")) miss.push("缺少指定的双域协同标题或原文链接");
-    if (!BOUNDARY.test(body)) miss.push("须区分设计来源和插件未实现的通用机制");
+    for (const k of ["溯源", "回退"]) if (!body.includes(k)) miss.push("双域协同节缺少说明：" + k);
+    if (!body.includes(SOURCE) || body.split(CORE).length !== 2) miss.push("核心理论声明须唯一，并注明双域协同 2.0 的来源");
+    if (!BOUNDARY.test(body)) miss.push("缺少本插件的反查与验收边界");
   }
 
   // 二：每张带反例列的表，反例格逐行非空
@@ -101,7 +101,9 @@ function selftest() {
   const bads = [
     ["架构链接错指", good.replace(ARCH, "(wrong-architecture)")],
     ["原文链接错指", good.replace(SOURCE, "(wrong-source)")],
-    ["把设计说成实现", good.replace(BOUNDARY, "已实现 TMS")],
+    ["缺少核心声明", good.replace(CORE, "")],
+    ["重复声明", good.replace(CORE, CORE + CORE)],
+    ["缺少行为边界", good.replace(BOUNDARY, "")],
     ["删掉双域协同节", good.split(/^##\s*双域协同.*$/m).join("## 别的东西")],
     ["反例列改名成备注", good.split("| 反例 |").join("| 备注 |").split("| 坏样本 |").join("| 备注 |")],
     ["反例格清空", clearAFailureCell(good)],
